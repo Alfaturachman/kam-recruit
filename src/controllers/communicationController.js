@@ -76,16 +76,18 @@ async function updateInterviewStatus(req, res) {
  */
 async function bulkUpdateInterviewSchedule(req, res) {
   try {
-    const { candidateIds, interviewSchedule, statusInterview } = req.body;
+    const { candidateIds, interviewSchedule, statusInterview, schedules } = req.body;
 
-    if (!interviewSchedule) {
+    const hasSlotSchedules = Array.isArray(schedules) && schedules.length > 0;
+    if (!hasSlotSchedules && !interviewSchedule) {
       return res.status(400).json({ success: false, message: 'Jadwal wawancara wajib diisi.' });
     }
 
     const affected = await Candidate.bulkUpdateInterviewSchedule({
       candidateIds,
       interviewSchedule,
-      statusInterview
+      statusInterview,
+      schedules
     });
 
     return res.status(200).json({

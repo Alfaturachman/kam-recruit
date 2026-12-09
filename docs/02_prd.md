@@ -28,7 +28,7 @@ Mewujudkan **KAM Recruit** sebagai sistem manajemen operasional rekrutmen tenaga
 * **Kebutuhan**: *Dashboard executive* dengan metrik *funnel* real-time (Total Masuk -> Lolos Sortir -> Konfirmasi Hadir -> Lolos HRD), serta sistem rekapitulasi 1 master database anti-rusak.
 
 #### Persona 3: Doni Setiawan (38 Tahun) - Unit Manager / User di PT Telkom Akses (Mitra Rekanan)
-* **Tanggung Jawab**: Menerima paket berkas kandidat dari PT KAM untuk ditempatkan sebagai teknisi jaringan fiber atau staf customer service.
+* **Tanggung Jawab**: Menerima paket berkas kandidat dari PT KAM untuk ditempatkan pada berbagai posisi kebutuhan mitra, seperti *Administrasi Support*, *Technical Support*, *Sales Marketing*, *Customer Engineer*, hingga *Security*.
 * **Titik Sakit (*Pain Points*)**: Format CV yang diterima sering tidak seragam, informasi pengalaman dan sertifikat kompetensi (BNSP/K3) tidak jelas tercantum.
 * **Kebutuhan**: Berkas CV terstandarisasi, rapi, dan mencantumkan kredensial lisensi resmi yang siap ditindaklanjuti.
 
@@ -68,7 +68,7 @@ sequenceDiagram
 mindmap
   root((KAM Recruit))
     EPIC 1: Glints Talent Sourcing
-      Impor Data Pendaftaran
+      Impor & Gabung Multi-File CSV
       Filtering Kriteria Otomatis
       Filter Posisi & Mitra
     EPIC 2: Komunikasi & Tracking WA
@@ -101,12 +101,12 @@ mindmap
 
 **Kriteria Keberterimaan (*Acceptance Criteria* - Gherkin):**
 ```gherkin
-Scenario: Recruiter menerapkan filter kriteria pada lowongan Customer Service
-  Given HRD berada pada halaman "Bank Pelamar Glints"
-  When HRD memilih posisi "Customer Service Rep" dan status "Lolos Sortir"
-  Then tabel kandidat secara otomatis menampilkan hanya pelamar yang memenuhi kriteria
+Scenario: Recruiter mengimpor multi-file CSV lalu menerapkan filter posisi Administrasi Support
+  Given HRD telah mengunggah berkas CSV terpisah per posisi melalui modal Impor Data Glints
+  When HRD membuka "Master Data Pelamar Terpusat" lalu memilih posisi "Administrasi Support" dan status "Lolos Sortir"
+  Then tabel kandidat secara otomatis menampilkan hanya pelamar Administrasi Support yang memenuhi kriteria
   And jumlah counter pelamar tertera sesuai dengan jumlah baris yang tampil
-  And lencana status "Lolos Sortir (I)" tampil dengan warna biru korporat (#0F3D78)
+  And lencana status "Siap Interview" tampil dengan warna biru korporat (#0F3D78)
 ```
 
 ---

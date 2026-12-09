@@ -24,24 +24,11 @@
               Lolos Sortir (I)
             </span>
           </div>
-          <p class="text-xs text-slate-500 font-medium mt-0.5" id="m-posisi">Customer Service Rep, Mitra PT Telkom Akses
-          </p>
         </div>
       </div>
 
       <!-- Action Toolbar -->
       <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end no-print">
-        <button onclick="printCvModal()"
-          class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs transition flex items-center gap-1.5 cursor-pointer">
-          <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2"
-            viewBox="0 0 24 24">
-            <path d="M6 9V2h12v7" />
-            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-            <rect x="6" y="14" width="12" height="8" />
-          </svg>
-          <span>Cetak / Ekspor PDF</span>
-        </button>
-
         <button onclick="copyCandidateSummary()"
           class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs transition flex items-center gap-1.5 cursor-pointer">
           <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2"
@@ -65,32 +52,6 @@
     <!-- Modal Body (The Full Interactive CV Sheet) -->
     <div class="p-6 overflow-y-auto custom-scroll space-y-5 text-xs bg-slate-50/40" id="cv-printable-area">
 
-      <!-- Section: Glints Verification Banner -->
-      <div
-        class="p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <div class="flex items-center space-x-2.5">
-          <div
-            class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              <polyline points="9 12 11 14 15 10" />
-            </svg>
-          </div>
-          <div>
-            <span class="font-bold text-slate-900 block text-xs">Curriculum Vitae Terverifikasi Glints</span>
-            <span class="text-[11px] text-slate-500">Berkas dan riwayat kerja resmi terhubung langsung dengan
-              pendaftaran di portal Glints.</span>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="text-[10px] font-mono font-semibold text-slate-400" id="m-glints-id">GLINTS-ID-88219</span>
-          <span
-            class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0">
-            Status Valid
-          </span>
-        </div>
-      </div>
-
       <!-- Section: Contact & Personal Overview Grid -->
       <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
         <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
@@ -100,7 +61,7 @@
           </svg>
           Data Pribadi & Kontak Pelamar
         </h4>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
           <div>
             <span class="text-slate-400 block text-[10px]">Nomor WhatsApp</span>
             <strong class="text-slate-900 text-xs block font-bold" id="m-phone">+62 812-9843-1120</strong>
@@ -112,11 +73,6 @@
             <span class="text-[10px] text-slate-400">Email Utama</span>
           </div>
           <div>
-            <span class="text-slate-400 block text-[10px]">Pendidikan Terakhir</span>
-            <strong class="text-slate-900 text-xs block font-bold" id="m-edu">S1 - Undip (IPK 3.52)</strong>
-            <span class="text-[10px] text-slate-400">Kualifikasi Sesuai</span>
-          </div>
-          <div>
             <span class="text-slate-400 block text-[10px]">Domisili & Usia</span>
             <strong class="text-slate-900 text-xs block font-bold" id="m-domisili">Semarang (23 Thn)</strong>
             <span class="text-[10px] text-slate-400">Wilayah Penempatan</span>
@@ -124,22 +80,18 @@
         </div>
       </div>
 
-      <!-- Section: Executive Summary -->
-      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-2">
+      <!-- Section: Pendidikan Terakhir -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
         <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
           <svg class="w-3.5 h-3.5 text-blue-900" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-            <line x1="16" y1="13" x2="8" y2="13" />
-            <line x1="16" y1="17" x2="8" y2="17" />
-            <polyline points="10 9 9 9 8 9" />
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+            <path d="M6 12v5c3 3 9 3 12 0v-5" />
           </svg>
-          Ringkasan Profil Profesional
+          Pendidikan Terakhir
         </h4>
-        <p class="text-slate-600 leading-relaxed text-xs p-3.5 bg-slate-50/70 rounded-xl border border-slate-100"
-          id="m-summary">
-          Memuat ringkasan profil kandidat...
-        </p>
+        <div class="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80">
+          <strong class="text-slate-900 text-xs block font-bold" id="m-edu">S1 - Undip (IPK 3.52)</strong>
+        </div>
       </div>
 
       <!-- Section: Riwayat Pengalaman Kerja -->
@@ -151,7 +103,7 @@
               <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
               <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
             </svg>
-            Riwayat Pengalaman Kerja & Magang
+            Riwayat Pengalaman Kerja
           </h4>
           <span
             class="text-[10px] font-bold text-blue-900 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200/60 whitespace-nowrap shrink-0"
@@ -183,7 +135,7 @@
           </span>
         </div>
 
-        <div id="m-certificates-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div id="m-certificates-list" class="space-y-3">
           <!-- Dynamically populated certificate cards -->
         </div>
       </div>
@@ -281,24 +233,32 @@
 
     <div class="p-5 space-y-4 text-xs">
       <p class="text-slate-500">
-        Unggah berkas ekspor pelamar resmi (.csv atau .xlsx) dari portal Glints Indonesia untuk diproses secara
-        otomatis ke sistem internal PT KAM.
+        Pilih 1 atau beberapa berkas ekspor pelamar (.csv atau .xlsx) dari Glints yang terpisah per posisi. Sistem akan
+        <strong>menyatukan seluruh kandidat ke satu master data</strong> dengan status awal <strong>Belum Disortir</strong> agar siap ditinjau HRD.
       </p>
+
+      <div>
+        <label class="block text-slate-600 font-semibold mb-1">Target Lowongan Posisi</label>
+        <select id="import-vacancy-id"
+          class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-blue-900">
+          <option value="AUTO">Otomatis Gabungkan Sesuai Kolom Job Title (Multi-File / Multi-Posisi)</option>
+        </select>
+      </div>
 
       <div
         class="border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center bg-slate-50 hover:bg-slate-100 transition cursor-pointer"
         onclick="document.getElementById('file-import-input').click()">
-        <input type="file" id="file-import-input" accept=".xlsx,.xls,.csv" class="hidden"
-          onchange="document.getElementById('selected-file-lbl').textContent = this.files[0]?.name || ''">
-        <p id="selected-file-lbl" class="text-xs font-semibold text-blue-900 mb-1"></p>
+        <input type="file" id="file-import-input" accept=".xlsx,.xls,.csv" multiple class="hidden"
+          onchange="updateSelectedImportFiles(this)">
+        <p id="selected-file-lbl" class="text-xs font-semibold text-blue-900 mb-1 leading-relaxed"></p>
         <svg class="w-8 h-8 text-blue-900 mx-auto mb-2" fill="none" stroke="currentColor" stroke-width="2"
           viewBox="0 0 24 24">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
           <polyline points="17 8 12 3 7 8" />
           <line x1="12" x2="12" y1="3" y2="15" />
         </svg>
-        <span class="font-bold text-slate-800 block text-xs">Klik untuk pilih berkas Glints</span>
-        <span class="text-[11px] text-slate-400">Mendukung format .CSV atau .XLSX (Maks 15MB)</span>
+        <span class="font-bold text-slate-800 block text-xs">Klik untuk pilih 1 atau banyak berkas Glints</span>
+        <span class="text-[11px] text-slate-400">Bisa pilih sekaligus beberapa CSV per posisi (.CSV / .XLSX, Maks 15MB/berkas)</span>
       </div>
     </div>
 
@@ -493,25 +453,32 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label class="block text-slate-700 font-bold mb-1.5">Tanggal Wawancara</label>
+          <label id="sched-date-label" class="block text-slate-700 font-bold mb-1.5">Tanggal Wawancara</label>
           <input type="date" id="sched-date" required
             class="w-full bg-white border border-slate-300 rounded-xl p-3 font-semibold text-slate-900 focus:ring-2 focus:ring-blue-900 focus:outline-none">
         </div>
-        <div>
+        <div id="sched-time-container">
           <label class="block text-slate-700 font-bold mb-1.5">Waktu / Jam (WIB)</label>
           <input type="time" id="sched-time" required
             class="w-full bg-white border border-slate-300 rounded-xl p-3 font-semibold text-slate-900 focus:ring-2 focus:ring-blue-900 focus:outline-none">
         </div>
       </div>
 
-      <div class="p-3 bg-blue-50/70 border border-blue-200/80 rounded-xl space-y-1">
-        <span class="text-[10px] font-bold text-blue-900 uppercase tracking-wider block">Format Jadwal Pada Pesan
-          WhatsApp:</span>
-        <p id="sched-preview-text" class="text-xs font-semibold text-blue-950">Kamis, 5 November 2026 pukul 09.00 WIB
-        </p>
+      <div id="sched-bulk-rules-box" class="hidden p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1 text-[11px] text-slate-600">
+        <div class="font-bold text-slate-800">Aturan Slot Harian Otomatis (Maks. 8 Kandidat / Hari Kerja)</div>
+        <div>&bull; <strong>Sesi 1 (Pagi):</strong> 09.00, 09.30, 10.00, 10.30 WIB (4 kandidat)</div>
+        <div>&bull; <strong>Sesi 2 (Siang):</strong> 14.00, 14.30, 15.00, 15.30 WIB (4 kandidat)</div>
+        <div class="text-[10px] text-slate-500">Jika antrean lebih dari 8 kandidat, sisa otomatis berlanjut ke hari kerja berikutnya (Senin&ndash;Jumat).</div>
       </div>
 
-      <div class="pt-2 border-t border-slate-100 flex items-start gap-2.5">
+      <div class="p-3 bg-blue-50/70 border border-blue-200/80 rounded-xl space-y-1">
+        <span id="sched-preview-label" class="text-[10px] font-bold text-blue-900 uppercase tracking-wider block">Format Jadwal Pada Pesan
+          WhatsApp:</span>
+        <div id="sched-preview-text" class="text-xs font-semibold text-blue-950 space-y-1 max-h-40 overflow-y-auto">Kamis, 5 November 2026 pukul 09.00 WIB
+        </div>
+      </div>
+
+      <div id="sched-apply-all-container" class="pt-2 border-t border-slate-100 flex items-start gap-2.5">
         <input type="checkbox" id="sched-apply-all"
           class="mt-0.5 rounded text-blue-900 focus:ring-blue-900 cursor-pointer">
         <label for="sched-apply-all" class="text-xs text-slate-700 font-medium cursor-pointer">
@@ -580,5 +547,87 @@
       </button>
     </div>
 
+  </div>
+</div>
+
+<!-- MODAL 8: TAMBAH / EDIT AKUN PENGGUNA (USER MANAGEMENT) -->
+<div id="modal-user" onclick="if (event.target === this) closeModal('modal-user')"
+  class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+  <div class="modal-dialog-content bg-white rounded-3xl w-full max-w-lg overflow-hidden flex flex-col shadow-2xl border border-slate-200">
+    <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+      <div>
+        <h3 id="modal-user-title" class="text-base font-bold text-slate-900">Tambah Pengguna Baru</h3>
+        <p class="text-[11px] text-slate-500">Atur akun login dan hak akses peran sistem KAM Recruit.</p>
+      </div>
+      <button type="button" onclick="closeModal('modal-user')"
+        class="p-1.5 rounded-full hover:bg-slate-200 text-slate-500 cursor-pointer" aria-label="Tutup modal">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+
+    <form id="user-crud-form" onsubmit="submitUserForm(event)" class="p-6 space-y-4 text-xs">
+      <input type="hidden" id="u-id">
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div class="space-y-1">
+          <label for="u-username" class="block font-bold text-slate-700">Username *</label>
+          <input id="u-username" type="text" required placeholder="misal: hrd_semarang"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-900">
+        </div>
+        <div class="space-y-1">
+          <label for="u-role" class="block font-bold text-slate-700">Peran (Role) *</label>
+          <select id="u-role"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-900">
+            <option value="Staf HRD">Staf HRD</option>
+            <option value="Pimpinan">Pimpinan</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="space-y-1">
+        <label for="u-fullname" class="block font-bold text-slate-700">Nama Lengkap *</label>
+        <input id="u-fullname" type="text" required placeholder="Nama lengkap &amp; gelar"
+          class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-900">
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div class="space-y-1">
+          <label for="u-position" class="block font-bold text-slate-700">Jabatan</label>
+          <input id="u-position" type="text" placeholder="misal: HRD Recruitment"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-900">
+        </div>
+        <div class="space-y-1">
+          <label for="u-email" class="block font-bold text-slate-700">Email</label>
+          <input id="u-email" type="email" placeholder="nama@kam.co.id"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-900">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-end">
+        <div class="space-y-1">
+          <label for="u-password" id="u-password-label" class="block font-bold text-slate-700">Password *</label>
+          <input id="u-password" type="password" minlength="6" placeholder="Minimal 6 karakter"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-900">
+        </div>
+        <label class="flex items-center space-x-2 py-2 cursor-pointer select-none">
+          <input id="u-active" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-blue-900">
+          <span class="font-semibold text-slate-700">Akun Aktif</span>
+        </label>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 flex justify-end space-x-2">
+        <button type="button" onclick="closeModal('modal-user')"
+          class="px-4 py-2 border border-slate-200 text-slate-600 font-semibold rounded-xl hover:bg-slate-100 cursor-pointer">
+          Batal
+        </button>
+        <button type="submit"
+          class="px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white font-bold rounded-xl shadow-xs cursor-pointer">
+          Simpan Pengguna
+        </button>
+      </div>
+    </form>
   </div>
 </div>

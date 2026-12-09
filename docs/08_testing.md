@@ -26,9 +26,10 @@ Pengujian sistem **KAM Recruit** dilakukan secara bertingkat untuk menjamin bahw
 
 | ID Uji | Skenario Pengujian | Langkah Pengujian | Data Uji | Hasil yang Diharapkan | Status |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| **TC-FLT-01** | Filter kandidat berdasarkan batas maksimal usia | Pilih posisi "Customer Service" (Batas usia 27 thn) dan klik filter | Pelamar: Irfan Maulana (Usia 29 thn) | Kandidat otomatis diberi status `Tidak Memenuhi Syarat` karena melebihi ambang batas usia. | **PASS** |
-| **TC-FLT-02** | Filter pelamar berdasarkan kesesuaian domisili | Pilih posisi "Teknisi Jaringan Fiber" (Wilayah Kudus) | Pelamar: Dimas Anggara (Domisili: Kudus) | Kandidat lolos filter dan tampil pada daftar `Lolos Sortir (I)`. | **PASS** |
-| **TC-FLT-03** | Pencarian teks pelamar pada bilah pencarian | Masukkan kata kunci "Anisa" pada input pencarian | String: `"Anisa"` | Tabel menampilkan hanya baris dengan nama "Anisa Rahmawati". | **PASS** |
+| **TC-IMP-01** | Penyatuan 8 berkas CSV terpisah Glints (multi-file) | Buka Modal Impor, pilih ke-8 berkas di `sample_data/glints_per_posisi/` dengan target `AUTO`, klik Mulai Impor | 8 CSV × 10 kandidat (80 total) | `POST /api/v1/applicants/import` menggabungkan seluruh 80 pelamar lintas 8 posisi ke 1 tabel terpusat tanpa duplikasi. | **PASS** |
+| **TC-FLT-01** | Filter kandidat berdasarkan batas maksimal usia | Pilih posisi "Security Wanita" (Batas usia 32 thn) dan cek status sortir | Pelamar: Kartika Widyawati (Usia 34 thn) | Kandidat otomatis diberi status `Tidak Memenuhi Syarat` karena melebihi ambang batas usia. | **PASS** |
+| **TC-FLT-02** | Filter pelamar berdasarkan kesesuaian posisi & kriteria | Pilih posisi "Administrasi Support" (D3, Semarang, max 28 thn) | Pelamar: Rani Puspitasari (S1, Semarang, 24 thn) | Kandidat lolos filter otomatis (`Lolos Sortir`) dan tampil pada daftar terpusat. | **PASS** |
+| **TC-FLT-03** | Pencarian teks pelamar pada bilah pencarian | Masukkan kata kunci "Anisa" pada input pencarian | String: `"Anisa"` | Tabel menampilkan hanya baris pelamar yang cocok dengan kata kunci `"Anisa"`. | **PASS** |
 
 ---
 
@@ -103,8 +104,8 @@ Dengan ini dinyatakan bahwa sistem **KAM Recruit** telah diuji secara menyeluruh
   *Tanggal*: 30 Oktober 2026  
   *Status*: **Tuntas & Siap Digunakan (Production Ready)**
 
-* **Pihak Mitra (HRD & Operasional PT Kinarya Alihdaya Mandiri)**:  
-  *Nama*: Perwakilan Tim HRD PT KAM  
-  *Tanggal*: 30 Oktober 2026  
-  *Status*: **Diterima Penuh (Approved without Reservation)**
-
+### 3.3 Verifikasi Automated Jest Suite (v2.14.0)
+Pengujian otomatis berbasis **Jest + Supertest** terhadap MySQL 8.0 InnoDB mencatat kelulusan **11 dari 11 suite (30/30 test case)**:
+- `tests/glintsParser.test.js`: Verifikasi pembacaan 8 berkas CSV terpisah (`sample_data/glints_per_posisi/`, 10 kandidat/berkas = 80 total) beserta normalisasi tanggal melamar, gender, pendidikan, dan pengalaman kerja.
+- `tests/applicantApi.test.js`: Verifikasi penggabungan 8 file CSV dalam 1 permintaan `POST /api/v1/applicants/import` (`vacancy_id=AUTO`, `count=80`, `totalFiles=8`, `positions=8`), evaluasi sortir otomatis, rincian kandidat, serta aksi `bulk-sortir`.
+- 9 suite lainnya (`auth.test.js`, `database.test.js`, `screeningEngine.test.js`, `waService.test.js`, `interviewController.test.js`, `recapController.test.js`, `zipBundler.test.js`, `server.test.js`, `frontendIntegration.test.js`): seluruhnya **PASS**.

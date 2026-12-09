@@ -51,12 +51,12 @@ graph TD
 ## 3. Rincian Kebutuhan Fungsional (*Specific Functional Requirements*)
 
 ### 3.1 Modul 1: Manajemen Repositori & Impor Pelamar Glints
-#### SKF-01: Impor Data Pelamar Pasca-Pendaftaran Glints
-* **Deskripsi**: Sistem mampu mengimpor dan memetakan data pelamar yang bersumber dari portal lowongan Glints ke dalam basis data terpusat KAM Recruit.
-* **Input**: File arsip CSV/Excel atau data pendaftaran Glints (Nama, Kontak, Email, Pendidikan, Kampus, Domisili, Usia, Berkas CV PDF).
-* **Proses**: Sistem memvalidasi kelengkapan data, memeriksa duplikasi NIK/Email (anti-duplikasi), dan menyimpan status awal sebagai `Belum Disortir`.
-* **Output**: Data tersimpan di database dan muncul di tabel Bank Pelamar Glints.
-* **Aturan Bisnis (BR-01)**: Jika email atau nomor telepon sudah terdaftar pada lowongan yang sama dalam 3 bulan terakhir, sistem menandai sebagai berkas duplikat.
+#### SKF-01: Impor & Penyatuan Multi-File CSV Pelamar Glints
+* **Deskripsi**: Sistem mampu mengimpor, menggabungkan, dan memetakan data pelamar dari 1 atau beberapa berkas ekspor Glints yang terpisah per posisi ke dalam satu basis data terpusat KAM Recruit.
+* **Input**: Satu atau banyak file CSV/Excel ekspor Glints sekaligus (misal 8 file pada `sample_data/glints_per_posisi/` atau file gabungan `glints_all_posisi.csv` dengan kolom `Job Title`, `Application Date`, `First Name`, `Last Name`, `Email`, `Phone`, `Age`, `Gender`, `City`, `Education Level`, `School`, `Last Position`, `Company`, dan `Skills`).
+* **Proses**: Sistem mendeteksi struktur header otomatis, mencocokkan kolom `Job Title` ke lowongan terkait di tabel `job_vacancies` (`AUTO`), mengevaluasi syarat usia/pendidikan/domisili, serta melakukan upsert idempoten berbasis `glints_applicant_id` (`ON DUPLICATE KEY UPDATE`).
+* **Output**: Seluruh pelamar dari berkas terpisah tersatu pada tabel Master Data Pelamar Terpusat beserta status sortir awalnya.
+* **Aturan Bisnis (BR-01)**: Jika kandidat dengan `glints_applicant_id` (turunan kombinasi posisi dan email) diunggah ulang, data dan `vacancy_id` diperbarui tanpa menggandakan baris di basis data.
 
 #### SKF-02: Penyaringan Kualifikasi Administratif Otomatis & Manual
 * **Deskripsi**: Sistem menyediakan mekanisme filter multi-parameter untuk menyaring pelamar yang memenuhi standar dasar lowongan mitra.

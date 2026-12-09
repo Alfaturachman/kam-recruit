@@ -67,12 +67,12 @@ graph LR
         R3["GET /dashboard/metrics"]
         R4["GET /dashboard/quotas"]
     end
-    subgraph Candidates
-        R5["GET /candidates"]
-        R6["POST /candidates/import-glints"]
-        R7["GET /candidates/:id"]
-        R8["PATCH /candidates/:id/status-sortir"]
-        R9["PATCH /candidates/:id/interview-status"]
+    subgraph Applicants & Multi-File Import
+        R5["GET /api/v1/applicants"]
+        R6["POST /api/v1/applicants/import (files[] / file)"]
+        R7["GET /api/v1/applicants/:id"]
+        R8["POST /api/v1/applicants/bulk-sortir"]
+        R9["PATCH /api/v1/candidates/:id/interview-status"]
     end
     subgraph Scoring & Recap
         R10["POST /candidates/:id/interview-decision"]
@@ -141,12 +141,30 @@ graph LR
 
 ---
 
-### 3.3 Modul Pengelolaan Bank Pelamar Glints
-#### 3. `GET /candidates`
-* **Deskripsi**: Menampilkan daftar pelamar terdata dengan parameter filter dinamis.
+### 3.3 Modul Pengelolaan Master Data Pelamar Glints
+#### 3a. `POST /api/v1/applicants/import`
+* **Deskripsi**: Mengunggah dan **menyatukan** 1 atau banyak berkas CSV/Excel Glints yang terpisah per posisi (`multipart/form-data`, field `files` hingga 20 berkas atau `file`) ke dalam satu master data terpusat serta melakukan evaluasi sortir administratif otomatis.
+* **Form Fields**:
+  - `files` (file[], wajib jika tidak memakai `file`): Hingga 20 berkas `.csv`/`.xlsx` sekaligus (misal 8 berkas pada `sample_data/glints_per_posisi/`).
+  - `vacancy_id` (string/int, opsional, default `'AUTO'`): `'AUTO'` mencocokkan kolom `Job Title` setiap kandidat ke `job_vacancies.position_title`; ID numerik memaksa penempatan ke 1 lowongan spesifik.
+* **Response (HTTP 200)**:
+```json
+{
+  "success": true,
+  "message": "Berhasil menyatukan 80 pelamar dari 8 berkas Glints ke 1 data terpusat (42 Lolos Sortir, 38 Tidak Memenuhi Syarat).",
+  "count": 80,
+  "totalFiles": 8,
+  "lolosCount": 42,
+  "tmsCount": 38,
+  "positions": ["Administrasi Support", "Technical Support", "Sales Marketing", "Team Leader Sales", "Customer Engineer", "Operator Mekanik", "Security Pria", "Security Wanita"]
+}
+```
+
+#### 3b. `GET /api/v1/applicants` (sebelumnya `GET /candidates`)
+* **Deskripsi**: Menampilkan daftar pelamar terpadu lintas posisi dengan parameter filter dinamis.
 * **Query Parameters**:
   - `search` (string, opsional): Cari berdasarkan nama atau email.
-  - `posisi` (string, opsional): Filter posisi (e.g., `Customer Service Rep`).
+  - `posisi` (string, opsional): Filter posisi (e.g., `Administrasi Support`, `Technical Support`, `Security Pria`, `Security Wanita`).
   - `mitra` (string, opsional): Filter mitra rekanan (e.g., `PT Telkom Akses`).
   - `status_sortir` (string, opsional): `Belum Disortir`, `Lolos Sortir`, `Tidak Memenuhi`.
   - `page` (int, default 1), `limit` (int, default 10).

@@ -41,9 +41,25 @@ async function fetchVacancies() {
       if (typeof renderSidebarVacancies === 'function') {
         renderSidebarVacancies(vacancies);
       }
+      populatePositionDropdowns(vacancies);
     }
   } catch (e) {
     console.warn('Gagal memuat data lowongan:', e);
+  }
+}
+
+function populatePositionDropdowns(items) {
+  const list = items || [];
+  const importEl = document.getElementById('import-vacancy-id');
+  if (importEl) {
+    const prevImportVal = importEl.value || 'AUTO';
+    const importOpts = ['<option value="AUTO">Otomatis Sesuai Kolom Job Title (Multi-Posisi)</option>'];
+    list.forEach(v => {
+      const partnerLabel = v.partner_name ? ` (${v.partner_name})` : '';
+      importOpts.push(`<option value="${v.id}">${v.position_title}${partnerLabel}</option>`);
+    });
+    importEl.innerHTML = importOpts.join('');
+    importEl.value = Array.from(importEl.options).some(o => o.value === prevImportVal) ? prevImportVal : 'AUTO';
   }
 }
 

@@ -130,11 +130,7 @@ function renderInterviewCards(filter = currentInterviewFilter) {
   if (filter === 'Bersedia') {
     filtered = filtered.filter(c => c.statusInterview === 'Bersedia');
   } else if (filter === 'Tidak Merespons') {
-    filtered = filtered.filter(c =>
-      c.statusInterview === 'Tidak Merespons' ||
-      c.statusInterview === 'Menolak' ||
-      (c.statusHRD && typeof c.statusHRD === 'string' && c.statusHRD.includes('Tidak Lolos'))
-    );
+    filtered = filtered.filter(c => c.statusInterview !== 'Bersedia');
   }
 
   // Automatically select first candidate for WA preview if none selected or current is out of filtered pool
@@ -191,13 +187,15 @@ function renderInterviewCards(filter = currentInterviewFilter) {
   const pageItems = filtered.slice(startIndex, startIndex + interviewPageSize);
 
   pageItems.forEach(c => {
-    // Badges calculation
-    let interviewBadge = '';
-    if (c.statusInterview === 'Bersedia') {
-      interviewBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap shrink-0">Bersedia Hadir</span>';
-    } else {
-      interviewBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap shrink-0">Belum Respons</span>';
-    }
+    // Attendance badge mapping matching Status Konfirmasi Kehadiran options
+    const interviewBadgeMap = {
+      'Bersedia': { cls: 'bg-emerald-50 text-emerald-800 border-emerald-200', label: 'Bersedia Hadir' },
+      'Menolak': { cls: 'bg-rose-50 text-rose-800 border-rose-200', label: 'Menolak / Mengundurkan Diri' },
+      'Tidak Merespons': { cls: 'bg-amber-50 text-amber-800 border-amber-200', label: 'Tidak Merespons' },
+      'Belum Dihubungi': { cls: 'bg-slate-100 text-slate-700 border-slate-200', label: 'Belum Dihubungi' }
+    };
+    const badgeCfg = interviewBadgeMap[c.statusInterview] || interviewBadgeMap['Belum Dihubungi'];
+    const interviewBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeCfg.cls} border whitespace-nowrap shrink-0">${badgeCfg.label}</span>`;
 
     let hrdBadge = '';
     if (c.diserahkan) {
@@ -244,7 +242,7 @@ function renderInterviewCards(filter = currentInterviewFilter) {
                   ${c.nama}
                 </button>
                 <p class="text-xs text-slate-500 font-medium truncate">
-                  ${c.posisi} <span class="text-slate-400 font-normal">di</span> <strong class="text-slate-700 font-semibold">${c.mitra}</strong>
+                  ${c.posisi}
                 </p>
               </div>
             </div>
@@ -340,13 +338,89 @@ function formatIndonesianSchedule(dateStr, timeStr) {
   return `${dayName}, ${dayNum} ${monthName} ${year} pukul ${timeFormatted} WIB`;
 }
 
+const DAILY_INTERVIEW_SLOTS = [
+  '09:00', '09:30', '10:00', '10:30',
+  '14:00', '14:30', '15:00', '15:30'
+];
+
+function formatDateInputIso(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function snapToNextWorkday(dateObj) {
+  const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+  while (d.getDay() === 0 || d.getDay() === 6) {
+    d.setDate(d.getDate() + 1);
+  }
+  return d;
+}
+
+function getWorkdayDateString(startDateStr, workdayOffset = 0) {
+  const parts = String(startDateStr || '').split('-');
+  let cursor = parts.length === 3
+    ? new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10))
+    : new Date();
+  cursor = snapToNextWorkday(cursor);
+  let steps = workdayOffset;
+  while (steps > 0) {
+    cursor.setDate(cursor.getDate() + 1);
+    if (cursor.getDay() !== 0 && cursor.getDay() !== 6) {
+      steps--;
+    }
+  }
+  return formatDateInputIso(cursor);
+}
+
+function getBulkScheduleQueue() {
+  const lolos = (candidates || []).filter(c => c.statusSortir === 'Lolos Sortir');
+  const activeQueue = lolos.filter(c => (!c.statusHRD || c.statusHRD === 'Menunggu Seleksi') && !c.diserahkan);
+  return activeQueue.length > 0 ? activeQueue : lolos;
+}
+
+function buildBulkSlotAssignments(startDateStr) {
+  const queue = getBulkScheduleQueue();
+  return queue.map((c, idx) => {
+    const slotTime = DAILY_INTERVIEW_SLOTS[idx % DAILY_INTERVIEW_SLOTS.length];
+    const workdayOffset = Math.floor(idx / DAILY_INTERVIEW_SLOTS.length);
+    const assignedDateStr = getWorkdayDateString(startDateStr, workdayOffset);
+    return {
+      id: c.id,
+      nama: c.nama,
+      dateStr: assignedDateStr,
+      timeStr: slotTime,
+      interviewSchedule: formatIndonesianSchedule(assignedDateStr, slotTime)
+    };
+  });
+}
+
 function updateSchedulePreview() {
+  const candId = document.getElementById('sched-candidate-id')?.value;
   const dateVal = document.getElementById('sched-date')?.value;
   const timeVal = document.getElementById('sched-time')?.value;
   const previewEl = document.getElementById('sched-preview-text');
-  if (previewEl) {
-    previewEl.textContent = formatIndonesianSchedule(dateVal, timeVal);
+  if (!previewEl) return;
+
+  if (candId === 'BULK') {
+    const assignments = buildBulkSlotAssignments(dateVal);
+    if (assignments.length === 0) {
+      previewEl.innerHTML = '<span class="text-slate-500 font-normal">Belum ada kandidat Lolos Sortir di antrean aktif.</span>';
+      return;
+    }
+    const totalDays = Math.ceil(assignments.length / DAILY_INTERVIEW_SLOTS.length);
+    const itemsHtml = assignments.slice(0, 8).map((a, idx) => (
+      `<div class="flex justify-between gap-2 text-[11px]"><span>${idx + 1}. ${a.nama}</span><span class="font-bold text-blue-900 shrink-0">${a.interviewSchedule}</span></div>`
+    )).join('');
+    const extraHtml = assignments.length > 8
+      ? `<div class="text-[10px] text-slate-600 pt-1 border-t border-blue-200/70">+ ${assignments.length - 8} kandidat lainnya otomatis terjadwal di hari kerja ke-2 s.d. ke-${totalDays} (maks. 8/hari).</div>`
+      : '';
+    previewEl.innerHTML = `<div class="mb-1 text-[11px] font-bold text-blue-900">Total: ${assignments.length} kandidat terbagi ke ${totalDays} hari kerja</div>${itemsHtml}${extraHtml}`;
+    return;
   }
+
+  previewEl.textContent = formatIndonesianSchedule(dateVal, timeVal);
 }
 
 function openScheduleModal(id) {
@@ -361,19 +435,29 @@ function openScheduleModal(id) {
   const subtitleEl = document.getElementById('modal-sched-subtitle');
   const statusEl = document.getElementById('sched-status');
   const statusContainer = document.getElementById('sched-status-container');
+  const timeContainer = document.getElementById('sched-time-container');
+  const bulkRulesBox = document.getElementById('sched-bulk-rules-box');
+  const applyAllContainer = document.getElementById('sched-apply-all-container');
+  const dateLabel = document.getElementById('sched-date-label');
+  const previewLabel = document.getElementById('sched-preview-label');
   const applyAllEl = document.getElementById('sched-apply-all');
   const dateInput = document.getElementById('sched-date');
   const timeInput = document.getElementById('sched-time');
 
   if (idInput) idInput.value = cand.id;
   if (titleEl) titleEl.textContent = `Atur Jadwal - ${cand.nama}`;
-  if (subtitleEl) subtitleEl.textContent = `Posisi ${cand.posisi} di ${cand.mitra}`;
+  if (subtitleEl) subtitleEl.textContent = `Posisi ${cand.posisi}`;
   if (statusContainer) statusContainer.classList.remove('hidden');
-  if (statusEl) statusEl.value = cand.statusInterview || 'Bersedia';
+  if (timeContainer) timeContainer.classList.remove('hidden');
+  if (bulkRulesBox) bulkRulesBox.classList.add('hidden');
+  if (applyAllContainer) applyAllContainer.classList.remove('hidden');
+  if (dateLabel) dateLabel.textContent = 'Tanggal Wawancara';
+  if (previewLabel) previewLabel.textContent = 'Format Jadwal Pada Pesan WhatsApp:';
+  if (statusEl) statusEl.value = cand.statusInterview || 'Belum Dihubungi';
   if (applyAllEl) applyAllEl.checked = false;
 
   if (dateInput) {
-    dateInput.value = '2026-11-05';
+    dateInput.value = formatDateInputIso(snapToNextWorkday(new Date()));
     dateInput.oninput = updateSchedulePreview;
   }
   if (timeInput) {
@@ -391,23 +475,28 @@ function openBulkScheduleModal() {
   const titleEl = document.getElementById('modal-sched-title');
   const subtitleEl = document.getElementById('modal-sched-subtitle');
   const statusContainer = document.getElementById('sched-status-container');
+  const timeContainer = document.getElementById('sched-time-container');
+  const bulkRulesBox = document.getElementById('sched-bulk-rules-box');
+  const applyAllContainer = document.getElementById('sched-apply-all-container');
+  const dateLabel = document.getElementById('sched-date-label');
+  const previewLabel = document.getElementById('sched-preview-label');
   const applyAllEl = document.getElementById('sched-apply-all');
   const dateInput = document.getElementById('sched-date');
-  const timeInput = document.getElementById('sched-time');
 
   if (idInput) idInput.value = 'BULK';
   if (titleEl) titleEl.textContent = 'Atur Jadwal Wawancara Serentak';
-  if (subtitleEl) subtitleEl.textContent = 'Terapkan satu jadwal yang sama ke seluruh kandidat yang lolos seleksi berkas';
+  if (subtitleEl) subtitleEl.textContent = 'Pembagian otomatis maksimal 8 kandidat/hari (Sesi Pagi 09.00–11.00 & Siang 14.00–16.00)';
   if (statusContainer) statusContainer.classList.add('hidden');
+  if (timeContainer) timeContainer.classList.add('hidden');
+  if (bulkRulesBox) bulkRulesBox.classList.remove('hidden');
+  if (applyAllContainer) applyAllContainer.classList.add('hidden');
+  if (dateLabel) dateLabel.textContent = 'Tanggal Mulai Wawancara';
+  if (previewLabel) previewLabel.textContent = 'Pratinjau Pembagian Slot Kandidat:';
   if (applyAllEl) applyAllEl.checked = true;
 
   if (dateInput) {
-    dateInput.value = '2026-11-05';
+    dateInput.value = formatDateInputIso(snapToNextWorkday(new Date()));
     dateInput.oninput = updateSchedulePreview;
-  }
-  if (timeInput) {
-    timeInput.value = '09:00';
-    timeInput.oninput = updateSchedulePreview;
   }
 
   updateSchedulePreview();
@@ -431,17 +520,43 @@ async function submitScheduleModal() {
   }
 
   const formattedSchedule = formatIndonesianSchedule(dateVal, timeVal);
-  const isApplyAll = applyAllEl?.checked || candId === 'BULK';
-  const newStatus = statusEl ? statusEl.value : 'Bersedia';
+  const newStatus = statusEl ? statusEl.value : 'Belum Dihubungi';
 
   try {
-    if (isApplyAll) {
+    if (candId === 'BULK') {
+      const assignments = buildBulkSlotAssignments(dateVal);
+      if (assignments.length === 0) {
+        showToast('Tidak ada kandidat Lolos Sortir yang dapat dijadwalkan.');
+        return;
+      }
+      const res = await fetch('/api/v1/candidates/bulk/interview-schedule', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          schedules: assignments.map(a => ({ id: a.id, interviewSchedule: a.interviewSchedule }))
+        })
+      });
+      const json = await res.json();
+      if (json.success) {
+        const slotMap = new Map(assignments.map(a => [String(a.id), a.interviewSchedule]));
+        candidates.forEach(c => {
+          if (slotMap.has(String(c.id))) {
+            c.jadwalInterview = slotMap.get(String(c.id));
+          }
+        });
+        if (selectedWaCandidate && slotMap.has(String(selectedWaCandidate.id))) {
+          selectedWaCandidate.jadwalInterview = slotMap.get(String(selectedWaCandidate.id));
+        }
+        const totalDays = Math.ceil(assignments.length / DAILY_INTERVIEW_SLOTS.length);
+        showToast(`${assignments.length} kandidat dijadwalkan otomatis ke ${totalDays} hari kerja (maks. 8 kandidat/hari).`);
+      }
+    } else if (applyAllEl?.checked) {
       const res = await fetch('/api/v1/candidates/bulk/interview-schedule', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           interviewSchedule: formattedSchedule,
-          statusInterview: candId === 'BULK' ? undefined : newStatus
+          statusInterview: newStatus
         })
       });
       const json = await res.json();
@@ -449,12 +564,12 @@ async function submitScheduleModal() {
         candidates.forEach(c => {
           if (c.statusSortir === 'Lolos Sortir') {
             c.jadwalInterview = formattedSchedule;
-            if (candId !== 'BULK') c.statusInterview = newStatus;
+            c.statusInterview = newStatus;
           }
         });
         if (selectedWaCandidate) {
           selectedWaCandidate.jadwalInterview = formattedSchedule;
-          if (candId !== 'BULK') selectedWaCandidate.statusInterview = newStatus;
+          selectedWaCandidate.statusInterview = newStatus;
         }
         showToast(`Jadwal seluruh kandidat berhasil diatur ke: ${formattedSchedule}`);
       }

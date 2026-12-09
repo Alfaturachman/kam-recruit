@@ -126,7 +126,7 @@
 * **Konteks**:  
   Menentukan arsitektur teknologi backend, peran berkas prototipe antarmuka `index.html`, serta standar deployment dan otomasi integrasi perangkat lunak pada sistem KAM Recruit.
 * **Keputusan yang Diambil**:  
-  1. **Backend REST API**: Menggunakan **Node.js (LTS v20) dengan Express.js** sebagai server aplikasi utama. Memanfaatkan paket `multer` (penanganan berkas), `exceljs` (parser Glints 28 kolom), `archiver` (streaming bundel ZIP CV mitra), dan `mysql2` (transaksi ACID pool).
+  1. **Backend REST API**: Menggunakan **Node.js (LTS v20) dengan Express.js** sebagai server aplikasi utama. Memanfaatkan paket `multer` (penanganan unggah tunggal maupun multi-file hingga 20 berkas CSV/XLSX), `exceljs` (parser multi-format Glints: 17 kolom standar ekspor per posisi/gabungan serta kompatibilitas template 28 kolom), `archiver` (streaming bundel ZIP CV mitra), dan `mysql2` (transaksi ACID pool).
   2. **Peran File `index.html`**: Ditetapkan secara formal bahwa `index.html` **bukan aplikasi mandiri tanpa backend**, melainkan bertindak sebagai **Acuan Referensi Desain Interaktif UI/UX (*Living UI/UX Design Reference*)** berstandar Apple HIG. Pada fase produksi Express.js, antarmuka ini disajikan secara statis (`express.static('public')`) dan mengonsumsi REST API backend menggunakan `fetch()`.
   3. **Kontainerisasi & CI/CD**: Mengadopsi arsitektur kontainer **Docker & Docker Compose** (multi-stage build) serta pipeline **GitHub Actions** untuk otomasi linting, unit testing (Jest/Supertest), vulnerability scanning (Trivy), dan deployment tanpa henti (*zero-downtime rolling deployment*) dengan verifikasi health check otomatis.
 * **Konsekuensi & Manfaat**:

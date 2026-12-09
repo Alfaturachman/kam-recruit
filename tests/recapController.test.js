@@ -3,12 +3,23 @@ const app = require('../src/app');
 const pool = require('../src/config/database');
 
 describe('Two-Stage Recapitulation Module (Single Master DB)', () => {
+  let token = '';
+
+  beforeAll(async () => {
+    const loginRes = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ username: 'pimpinan_kam', password: 'KamPimpinan#2026' });
+    token = loginRes.body.token;
+  });
+
   afterAll(async () => {
     await pool.end();
   });
 
   it('harus memfilter kandidat Tahap I berdasarkan status_sortir = Lolos Sortir', async () => {
-    const res = await request(app).get('/api/v1/recapitulation/stage1');
+    const res = await request(app)
+      .get('/api/v1/recapitulation/stage1')
+      .set('Authorization', `Bearer ${token}`);
     expect(res.statusCode).toEqual(200);
     expect(res.body.success).toBeTruthy();
     expect(Array.isArray(res.body.data)).toBeTruthy();
@@ -18,7 +29,9 @@ describe('Two-Stage Recapitulation Module (Single Master DB)', () => {
   });
 
   it('harus memfilter kandidat Tahap II berdasarkan status_hrd = Lolos Seleksi HRD', async () => {
-    const res = await request(app).get('/api/v1/recapitulation/stage2');
+    const res = await request(app)
+      .get('/api/v1/recapitulation/stage2')
+      .set('Authorization', `Bearer ${token}`);
     expect(res.statusCode).toEqual(200);
     expect(res.body.success).toBeTruthy();
     expect(Array.isArray(res.body.data)).toBeTruthy();
@@ -28,7 +41,9 @@ describe('Two-Stage Recapitulation Module (Single Master DB)', () => {
   });
 
   it('harus mampu mengunduh berkas rekapitulasi dalam format Excel (.xlsx)', async () => {
-    const res = await request(app).get('/api/v1/recapitulation/export-excel');
+    const res = await request(app)
+      .get('/api/v1/recapitulation/export-excel')
+      .set('Authorization', `Bearer ${token}`);
     expect(res.statusCode).toEqual(200);
     expect(res.headers['content-type']).toContain('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     expect(res.headers['content-disposition']).toContain('.xlsx');

@@ -5,6 +5,9 @@ const {
   getMonthlyStats
 } = require('../controllers/dashboardController');
 const { getAllVacancies } = require('../controllers/vacancyController');
+const { requireAuth } = require('../middlewares/auth');
+
+router.use(requireAuth);
 
 router.get('/metrics', getDashboardMetrics);
 router.get('/vacancies', getAllVacancies);

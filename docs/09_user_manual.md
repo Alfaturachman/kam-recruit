@@ -67,29 +67,32 @@ Sistem mendukung perutean URL langsung (*Direct Deep-Link*) sehingga Anda dapat 
 
 ## 3. Panduan Operasional Per Modul
 
-### 3.1 Modul 1: Bank Pelamar Glints (Penyortiran Administratif)
-Gunakan modul ini untuk memeriksa dan menyaring kandidat baru dari portal Glints.
+### 3.1 Modul 1: Master Data Pelamar Terpusat (Impor Multi-File CSV & Sortir Administratif)
+Gunakan modul ini untuk menggabungkan berkas CSV ekspor Glints yang terpisah per posisi ke dalam satu tempat dan menyaring kandidat secara terpusat.
 
 ```mermaid
 flowchart TD
-    A[Buka Tab Bank Pelamar] --> B[Gunakan Filter Posisi / Status]
-    B --> C[Klik Tombol 'Lihat CV' untuk Cek Portofolio]
-    C --> D{Memenuhi Syarat?}
-    D -- Ya --> E[Klik Tombol 'Loloskan' atau Centang Seleksi Massal]
-    D -- Tidak --> F[Tandai 'Tidak Memenuhi Syarat']
-    E --> G[Kandidat Masuk Antrean Lolos Sortir Tahap I]
+    A[Buka Tab Data Pelamar & Klik 'Impor Data Glints'] --> B[Pilih 1 File Gabungan atau Beberapa CSV per Posisi sekaligus]
+    B --> C[Pilih Target 'Otomatis Gabungkan Sesuai Job Title' -> Mulai Impor]
+    C --> D[Seluruh Kandidat Lintas Posisi Tersatu & Tersortir Otomatis]
+    D --> E{Memenuhi Syarat?}
+    E -- Ya --> F[Klik 'Loloskan' atau Centang Seleksi Massal]
+    E -- Tidak --> G[Tercatat 'Tidak Memenuhi Syarat']
+    F --> H[Kandidat Masuk Antrean Lolos Sortir Tahap I]
 ```
 
-* **Langkah Penyortiran Cepat**:
-  1. Klik tab **Bank Pelamar Glints**.
-  2. Gunakan dropdown filter posisi (contoh: *Customer Service Rep* atau *Teknisi Jaringan Fiber*).
-  3. Periksa kolom **Pengalaman & Sertifikat** pada baris kandidat untuk melihat sekilas masa kerja dan sertifikasi lisensi BNSP yang dimiliki.
-  4. Klik tombol **Lihat CV** untuk memeriksa riwayat detail di modal dossier.
-  5. Jika memenuhi kriteria, klik tombol biru **Loloskan** pada kolom aksi. Sistem akan menampilkan **Modal Konfirmasi Loloskan Pelamar** untuk memverifikasi keputusan Anda. Klik **Ya, Loloskan** untuk mengonfirmasi. Status kandidat akan berubah menjadi `Siap Interview` (Lolos Sortir).
-  6. **Membatalkan Status Lolos (*Revert*)**:
+* **Langkah Menggabungkan Berkas Glints & Penyortiran Cepat**:
+  1. Klik tab **Data Pelamar**, lalu tekan tombol **Impor Data Glints**.
+  2. Pada dialog impor, biarkan pilihan target pada **Otomatis Gabungkan Sesuai Kolom Job Title (Multi-File / Multi-Posisi)** agar sistem otomatis mengarahkan tiap pelamar ke lowongan posisinya masing-masing.
+  3. Klik area unggah lalu pilih **satu berkas gabungan** (`sample_data/glints_all_posisi.csv`) atau blok **sekaligus beberapa berkas terpisah per posisi** (misal ke-8 berkas di `sample_data/glints_per_posisi/`), lalu klik **Mulai Impor & Parsing**.
+  4. Gunakan dropdown filter posisi (terisi dinamis dari lowongan aktif, misalnya *Administrasi Support*, *Technical Support*, *Sales Marketing*, *Team Leader Sales*, *Customer Engineer*, *Operator Mekanik*, *Security Pria*, atau *Security Wanita*) untuk menyaring seluruh kandidat di 1 tabel terpusat.
+  5. Periksa kolom **Pengalaman & Sertifikat** pada baris kandidat untuk melihat sekilas masa kerja dan pendidikan/sertifikasi yang dimiliki.
+  6. Klik tombol **Lihat CV** untuk memeriksa riwayat detail di modal dossier.
+  7. Jika memenuhi kriteria, klik tombol biru **Loloskan** pada kolom aksi. Sistem akan menampilkan **Modal Konfirmasi Loloskan Pelamar** untuk memverifikasi keputusan Anda. Klik **Ya, Loloskan** untuk mengonfirmasi. Status kandidat akan berubah menjadi `Siap Interview` (Lolos Sortir).
+  8. **Membatalkan Status Lolos (*Revert*)**:
      - Jika terdapat kekeliruan atau kandidat perlu ditinjau ulang, klik tombol **Batalkan** di bawah label `Siap Interview`.
      - Konfirmasi pembatalan pada modal dialog. Status kandidat akan dikembalikan ke `Belum Disortir`, jadwal wawancara dibatalkan, dan respon kehadiran di-reset ke `Belum Dihubungi`.
-  7. **Penyortiran Massal (*Bulk Action*)**:
+  9. **Penyortiran Massal (*Bulk Action*)**:
      - Centang kotak di sebelah kiri nama pelamar yang ingin diproses secara serentak.
      - Klik tombol **Tandai Lolos Sortir** pada bilah atas tabel untuk meloloskan semua kandidat yang dipilih melalui dialog konfirmasi massal.
      - Klik tombol **Batalkan Sortir** untuk membatalkan status lolos kandidat yang dipilih secara serentak.
@@ -175,7 +178,7 @@ Akses modul ini melalui URL `http://localhost:3000/mitra` atau klik menu **Maste
 2. **Menambahkan Permintaan Mitra Baru (Create)**:
    - Klik tombol biru **+ Tambah Permintaan Mitra** di pojok kanan atas.
    - Jendela formulir modal akan terbuka. Lengkapi data berikut:
-     * **Posisi Jabatan / Kebutuhan**: Contoh `Customer Service Rep`, `Staff IT Support`.
+     * **Posisi Jabatan / Kebutuhan**: Contoh `Administrasi Support`, `Technical Support`, `Security Pria`.
      * **Nama Perusahaan Mitra**: Contoh `PT Telkom Akses`, `PT Indonusa Telemedia`.
      * **Kota Penempatan**: Contoh `Semarang`, `Boyolali`.
      * **Target Kuota (Orang)**: Jumlah kebutuhan tenaga kerja (contoh: 15).

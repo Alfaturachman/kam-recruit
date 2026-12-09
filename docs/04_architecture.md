@@ -29,8 +29,8 @@ graph TB
 
     subgraph Lapisan Aplikasi Backend (Express.js Core Engine)
         Router["Express REST API Router (/api/v1)"]
-        UploadHandler["Multer File Upload Middleware (Excel & PDF)"]
-        GlintsParser["Glints Excel Parser (exceljs - 28 Kolom)"]
+        UploadHandler["Multer Multi-File Upload Middleware (CSV/Excel & PDF)"]
+        GlintsParser["Glints Multi-Format Parser (exceljs - 17 Kolom & Legacy 28 Kolom)"]
         ScreeningEngine["Modul Screening & Kualifikasi Otomatis (Tahap I)"]
         WAModule["Modul Komunikasi & Tracking WhatsApp"]
         AssessmentEngine["Modul Keputusan Wawancara HRD (Tahap II - Dropdown)"]
@@ -87,7 +87,7 @@ Sistem dibangun menggunakan susunan teknologi modern berbasis *Full-Stack JavaSc
 | :--- | :--- | :--- |
 | **Frontend / Antarmuka Klien** | HTML5, Tailwind CSS, Vanilla JavaScript | **Peran `index.html`**: Berkas `index.html` pada direktori `Laporan/` berfungsi sebagai **Acuan Referensi Desain Interaktif UI/UX (*Living UI/UX Design Reference*)** berstandar Apple Human Interface Guidelines (HIG). Pada lingkungan produksi, antarmuka ini disajikan secara statis oleh Express (`express.static('public')`) dan mengonsumsi REST API backend menggunakan `fetch()`. Desain dilengkapi fitur *clean A4 print preview* (@media print) bebas elemen UI untuk mencetak CV Dossier kandidat. |
 | **Backend / REST API** | **Node.js (LTS v20/v22) + Express.js** | Menjadi mesin server utama (*Application Server*) yang menangani logika rekrutmen: routing API, validasi data, manipulasi stream file biner, dan autentikasi. |
-| **Paket Modul Backend** | • `express`: Framework RESTful API minimalis & cepat<br>• `multer`: Middleware multipart file upload (Excel Glints & PDF CV)<br>• `exceljs`: Parser tangguh file `.xlsx`/`.csv` Glints 28 kolom<br>• `archiver`: Pembuat arsip bundel `.zip` CV mitra secara streaming<br>• `mysql2`: Driver koneksi database dengan *Connection Pool* dan transaksi ACID<br>• `helmet` & `cors`: Pengamanan header HTTP dan kontrol lintas domain<br>• `dotenv`: Manajemen konfigurasi variabel lingkungan |
+| **Paket Modul Backend** | • `express`: Framework RESTful API minimalis & cepat<br>• `multer`: Middleware multipart file upload tunggal maupun multi-file (hingga 20 CSV/Excel Glints & PDF CV)<br>• `exceljs`: Parser multi-format `.csv`/`.xlsx` Glints (17 kolom standar ekspor Glints & legacy 28 kolom)<br>• `archiver`: Pembuat arsip bundel `.zip` CV mitra secara streaming<br>• `mysql2`: Driver koneksi database dengan *Connection Pool* dan transaksi ACID<br>• `helmet` & `cors`: Pengamanan header HTTP dan kontrol lintas domain<br>• `dotenv`: Manajemen konfigurasi variabel lingkungan |
 | **Basis Data Relasional** | **MySQL 8.0 (Engine InnoDB)** | Menjamin integritas transaksi data secara ACID (mencegah *race condition* dan penimpaan nilai wawancara), mendukung tipe data `JSON` untuk daftar riwayat kerja dan sertifikat, serta performa tinggi dengan indeks teroptimasi. |
 | **Penyimpanan Berkas** | Docker Volume Storage (`/app/uploads/`) | Menyimpan berkas fisik (CV PDF pelamar dan file Excel Glints) secara terisolasi dari database biner, diakses cepat melalui hash *UUID v4*. |
 | **Web Server & Reverse Proxy** | Nginx Reverse Proxy (Alpine) | Menangani terminasi SSL/TLS 1.3, kompresi aset (Brotli/Gzip), proteksi *Rate Limiting*, dan *static file caching*. |
@@ -126,8 +126,8 @@ flowchart TD
 ```
 
 ### 3.1 Mesin Penyortir Kualifikasi (*Screening Engine*)
-* **Input**: File Excel Glints (`.xlsx` / `.csv`) diunggah melalui endpoint Express `POST /api/v1/applicants/import`.
-* **Proses Parsing**: Pustaka `exceljs` membaca 28 kolom data pelamar dan menerapkan aturan *Flexible Nullable Design* (kolom opsional seperti gaji, keahlian, dan organisasi pelamar tidak akan menyebabkan kegagalan impor jika kosong).
+* **Input**: Satu atau beberapa file CSV/Excel Glints (`.csv` / `.xlsx`) diunggah sekaligus melalui endpoint Express `POST /api/v1/applicants/import` (field `files` hingga 20 berkas atau `file`).
+* **Proses Parsing**: Pustaka `exceljs` mendeteksi header secara dinamis untuk mem-parse 17 kolom standar Glints (termasuk `Job Title`, `Application Date`, normalisasi `Education Level` ke `SMA/SMK`/`D3`/`S1`/`S2`, dan `Gender`) sekaligus tetap kompatibel dengan format lama 28 kolom dan *Flexible Nullable Design*. Jika target dipilih `AUTO`, setiap baris dicocokkan langsung dengan `job_vacancies.position_title` untuk menyatukan pelamar terpisah ke satu master data.
 * **Evaluasi Aturan Bisnis**: Membandingkan usia, domisili, dan jenjang pendidikan pelamar terhadap kriteria posisi mitra. Jika usia > batas maksimal posisi mitra, sistem secara otomatis memberi status `Tidak Memenuhi Syarat` beserta catatan rincinya.
 
 ### 3.2 Modul Rekapitulasi Terpadu (*Integrated Recapitulation Engine*)

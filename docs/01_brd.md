@@ -13,7 +13,7 @@
 ## 1. Eksekutif & Konteks Organisasi
 
 ### 1.1 Profil Perusahaan Mitra
-**PT Kinarya Alihdaya Mandiri (PT KAM)** merupakan perusahaan nasional yang bergerak di bidang penyediaan jasa tenaga kerja alihdaya (*manpower outsourcing / labor supply*), manajemen fasilitas, dan operasional bisnis. Dalam menjalankan proses bisnis intinya, PT KAM bermitra dengan berbagai korporasi terkemuka (antara lain PT Telkom Akses, PT Indonusa Telemedia / Transvision, PT Logistik Prima, dan mitra industri lainnya) untuk memenuhi kebutuhan tenaga kerja pada berbagai posisi operasional, seperti *Customer Service Representative*, *Teknisi Jaringan Fiber Optic (FTTH)*, dan *Admin Operasional Logistik*.
+**PT Kinarya Alihdaya Mandiri (PT KAM)** merupakan perusahaan nasional yang bergerak di bidang penyediaan jasa tenaga kerja alihdaya (*manpower outsourcing / labor supply*), manajemen fasilitas, dan operasional bisnis. Dalam menjalankan proses bisnis intinya, PT KAM bermitra dengan berbagai korporasi terkemuka (antara lain PT Telkom Akses, PT Indonusa Telemedia / Transvision, PT Erajaya Swasembada, PT Infomedia Nusantara, PT Logistik Prima, dan kebutuhan internal PT KAM) untuk memenuhi tenaga kerja pada berbagai posisi operasional, seperti *Administrasi Support*, *Technical Support*, *Sales Marketing*, *Team Leader Sales*, *Customer Engineer*, *Operator Mekanik*, *Security Pria*, dan *Security Wanita*.
 
 ### 1.2 Ringkasan Eksekutif Proyek
 Proyek **KAM Recruit** diinisiasi untuk merancang dan membangun sistem manajemen rekrutmen terpadu berbasis web yang mengotomatisasi dan mengintegrasikan siklus seleksi pelamar pasca-pendaftaran di portal eksternal (Glints) hingga penyerahan berkas *Curriculum Vitae* (CV) kandidat terpilih kepada perusahaan mitra pengguna (*user* pihak ketiga). Proyek ini menghilangkan *bottleneck* manual pada tim HRD recruiter PT KAM yang selama ini mengandalkan pembaruan lembar kerja *spreadsheet* tunggal.
@@ -62,7 +62,7 @@ Berdasarkan kerangka SMART (*Specific, Measurable, Achievable, Relevant, Time-bo
 ## 4. Ruang Lingkup Proyek (*Project Scope*)
 
 ### 4.1 Dalam Lingkup (*In-Scope*)
-1. Pengelolaan repositori bank pelamar yang diimpor pasca-pendaftaran di Glints.
+1. Pengelolaan repositori bank pelamar yang menyatukan satu atau beberapa berkas ekspor CSV Glints yang terpisah per posisi ke dalam satu master data terpusat.
 2. Penyaringan administratif otomatis berdasarkan parameter: Usia batas maksimum, Jenjang pendidikan minimal, Domisili penempatan, serta verifikasi Pengalaman Kerja dan Sertifikasi Profesi.
 3. Pelacakan komunikasi penjadwalan wawancara via WhatsApp (Status: Bersedia, Batal/Menolak, Tidak Merespons).
 4. Pengelolaan rekapitulasi seleksi bertahap:

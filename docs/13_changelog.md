@@ -5,6 +5,28 @@
 
 ---
 
+## [2.14.0] - 2026-12-09
+### Dataset Multi-Posisi 8 Berkas CSV (80 Kandidat), Penyatuan Multi-File CSV, dan Parser Glints 17 Kolom
+
+Pembaruan utama menggantikan dataset dummy 28 kolom menjadi format ekspor Glints 17 kolom yang terstruktur (dengan `Application Date`), menyediakan dukungan penuh **8 posisi lowongan aktif** di `kam-recruit`, serta menambahkan fitur **penyatuan multi-file CSV** agar berkas ekspor Glints yang terpisah per posisi dapat digabung dan disortir HRD di satu tempat terpusat.
+
+### Added (Dataset Multi-Posisi & Penggabungan Multi-File CSV)
+* **8 Berkas CSV Terpisah per Posisi & Berkas Gabungan ([`sample_data/glints_per_posisi/`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/sample_data/glints_per_posisi/) & [`sample_data/glints_all_posisi.csv`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/sample_data/glints_all_posisi.csv))**:
+  - Membuat 8 berkas CSV terpisah masing-masing berisi 10 kandidat (**total 80 kandidat**): `glints_administrasi_support.csv`, `glints_technical_support.csv`, `glints_sales_marketing.csv`, `glints_team_leader_sales.csv`, `glints_customer_engineer.csv`, `glints_operator_mekanik.csv`, `glints_security_pria.csv`, dan `glints_security_wanita.csv`.
+  - Menyediakan `glints_all_posisi.csv` sebagai gabungan lengkap seluruh 80 kandidat lintas 8 posisi dengan kolom tanggal melamar (`Application Date`).
+* **Impor & Penyatuan Banyak Berkas Sekaligus ([`src/routes/applicantRoutes.js`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/src/routes/applicantRoutes.js), [`src/controllers/applicantController.js`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/src/controllers/applicantController.js))**:
+  - Memperbarui endpoint `POST /api/v1/applicants/import` dengan `uploadExcel.fields([{ name: 'files', maxCount: 20 }, { name: 'file', maxCount: 1 }])` untuk menerima hingga 20 berkas CSV/XLSX dalam satu permintaan.
+  - Menambahkan pencocokan otomatis kolom `Job Title` setiap baris kandidat ke `job_vacancies.position_title` (`vacancy_id = 'AUTO'`) serta helper `getAllowedEducations` agar penyortiran otomatis berjalan akurat per lowongan.
+* **Antarmuka Multi-File & Filter Posisi Dinamis ([`public/components/modals.html`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/public/components/modals.html), [`public/js/modals.js`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/public/js/modals.js), [`public/js/dashboard.js`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/public/js/dashboard.js), [`public/components/tab-pelamar.html`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/public/components/tab-pelamar.html))**:
+  - Menambahkan atribut `multiple` pada `#file-import-input`, pemilih target `#import-vacancy-id` (`AUTO`), dan pengisian dropdown `#filter-posisi` secara dinamis lewat `populatePositionDropdowns(vacancies)`.
+
+### Changed & Fixed (Parser, Seeder, Model & Pengujian)
+* **Parser Multi-Format ([`src/services/glintsParser.js`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/src/services/glintsParser.js))**: Mendukung deteksi header otomatis untuk format standar 17 kolom Glints dan fallback template lama 28 kolom, lengkap dengan normalisasi jenjang (`S1`/`D3`/`S2`/`SMA/SMK`), gender (`Laki-laki`/`Perempuan`), `School`, `Last Position`/`Company`, serta ID deterministik `glints-<hash>`.
+* **Sinkronisasi 8 Lowongan & Upsert ([`src/database/seed.js`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/src/database/seed.js), [`src/models/Candidate.js`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/src/models/Candidate.js))**: Menyinkronkan ke-8 posisi di tabel `job_vacancies` secara idempoten dan memperbarui `Candidate.upsertFromGlints` (`vacancy_id = VALUES(vacancy_id)` beserta atribut kandidat) agar impor ulang selalu mutakhir.
+* **Suite Pengujian Otomatis ([`tests/glintsParser.test.js`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/tests/glintsParser.test.js), [`tests/applicantApi.test.js`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/tests/applicantApi.test.js))**: Diperbarui menguji 8 berkas CSV terpisah (80 kandidat) dan penggabungan multi-posisi; seluruh **11 suite / 30 test** lulus (`PASS`).
+
+---
+
 ## [2.13.0] - 2026-11-01
 ### Penataan Responsif Tab Penyerahan, Validasi Kualifikasi Mitra, Penghapusan Kolom Sertifikasi & Penambahan Kolom Nomor Urut
 Pembaruan berfokus pada perbaikan pembatasan kontainer responsif tabel penyerahan berkas ke mitra, validasi ganda kualifikasi sortir pada agregasi penyerahan mitra, penyederhanaan kolom tabel penyerahan berkas CV dengan menghapus kolom sertifikasi, serta penggantian badge avatar inisial pelamar dengan kolom nomor urut terstruktur.

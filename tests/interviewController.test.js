@@ -3,6 +3,15 @@ const app = require('../src/app');
 const pool = require('../src/config/database');
 
 describe('HRD Interview Assessment (Dropdown Decision - ADR-007)', () => {
+  let token = '';
+
+  beforeAll(async () => {
+    const loginRes = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ username: 'hrd_kam', password: 'KamHrd#2026' });
+    token = loginRes.body.token;
+  });
+
   afterAll(async () => {
     await pool.end();
   });
@@ -13,6 +22,7 @@ describe('HRD Interview Assessment (Dropdown Decision - ADR-007)', () => {
 
     const res = await request(app)
       .put(`/api/v1/candidates/${candId}/hrd-assessment`)
+      .set('Authorization', `Bearer ${token}`)
       .send({
         decision: 'Lolos Seleksi HRD',
         evaluatorName: 'HRD Lead Recruiter',
@@ -35,6 +45,7 @@ describe('HRD Interview Assessment (Dropdown Decision - ADR-007)', () => {
 
     const res = await request(app)
       .put(`/api/v1/candidates/${candId}/hrd-assessment`)
+      .set('Authorization', `Bearer ${token}`)
       .send({ numericScore: 85 });
 
     expect(res.statusCode).toEqual(400);

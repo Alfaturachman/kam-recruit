@@ -1,7 +1,6 @@
 const pool = require('../config/database');
 const { Candidate, Vacancy } = require('../models');
 const { parseGlintsExcel } = require('../services/glintsParser');
-const { evaluateCandidate } = require('../services/screeningEngine');
 
 /**
  * APPLICANT CONTROLLER (Glints & Internal Bank Data)
@@ -10,35 +9,56 @@ const { evaluateCandidate } = require('../services/screeningEngine');
 
 /**
  * POST /api/v1/applicants/import
- * Handle Glints Excel import (28 columns) with automated administrative screening
+ * Handle single or multi-file Glints CSV/Excel import, merging candidates into centralized storage
+ * with initial status 'Belum Disortir' so HRD reviews all applicants without missing anyone.
  */
 async function importGlints(req, res) {
-  if (!req.file) {
-    return res.status(400).json({ success: false, message: 'Tidak ada berkas Excel yang diunggah.' });
+  const uploadedFiles = [];
+  if (req.file) uploadedFiles.push(req.file);
+  if (req.files && Array.isArray(req.files.file)) uploadedFiles.push(...req.files.file);
+  if (req.files && Array.isArray(req.files.files)) uploadedFiles.push(...req.files.files);
+
+  if (uploadedFiles.length === 0) {
+    return res.status(400).json({ success: false, message: 'Tidak ada berkas Glints yang diunggah.' });
   }
 
-  const filePath = req.file.path;
-  const targetVacancyId = req.body.vacancy_id ? parseInt(req.body.vacancy_id, 10) : 1;
+  const rawVacancyParam = req.body.vacancy_id;
+  const isAutoMatch = !rawVacancyParam || String(rawVacancyParam).toUpperCase() === 'AUTO';
+  const requestedVacancyId = !isAutoMatch ? parseInt(rawVacancyParam, 10) : null;
 
   try {
-    // 1. Dapatkan kriteria lowongan posisi mitra dari Model Vacancy
-    const vacancy = await Vacancy.findById(targetVacancyId) || {
+    // 1. Muat seluruh lowongan aktif untuk pencocokan posisi otomatis maupun target spesifik
+    const allVacancies = await Vacancy.findAllWithMetrics();
+    const vacancyByTitle = new Map();
+    for (const v of allVacancies) {
+      if (v.position_title) {
+        vacancyByTitle.set(String(v.position_title).trim().toLowerCase(), v);
+      }
+    }
+
+    const explicitVacancy = requestedVacancyId
+      ? (allVacancies.find(v => Number(v.id) === requestedVacancyId) || await Vacancy.findById(requestedVacancyId))
+      : null;
+
+    const defaultVacancy = explicitVacancy || allVacancies[0] || {
       id: 1,
-      max_age: 27,
+      position_title: 'Umum',
+      max_age: 30,
       min_education: 'SMA/SMK',
       target_city: 'Semarang'
     };
 
-    const criteria = {
-      maxAge: vacancy.max_age,
-      allowedEducation: [vacancy.min_education, 'D3', 'S1', 'S2'],
-      targetCity: vacancy.target_city
-    };
+    // 2. Parse & satukan kandidat dari 1 atau beberapa berkas ekspor Glints (.csv / .xlsx)
+    const candidates = [];
+    for (const uploaded of uploadedFiles) {
+      const parsed = await parseGlintsExcel(uploaded.path);
+      if (parsed && parsed.length > 0) {
+        candidates.push(...parsed);
+      }
+    }
 
-    // 2. Parse berkas Excel Glints (28 Kolom)
-    const candidates = await parseGlintsExcel(filePath);
-    if (!candidates || candidates.length === 0) {
-      return res.status(400).json({ success: false, message: 'Berkas Excel tidak memuat baris data pelamar yang valid.' });
+    if (candidates.length === 0) {
+      return res.status(400).json({ success: false, message: 'Berkas Glints tidak memuat baris data pelamar yang valid.' });
     }
 
     const conn = await pool.getConnection();
@@ -46,9 +66,23 @@ async function importGlints(req, res) {
       await conn.beginTransaction();
 
       let importedCount = 0;
+      const mergedPositions = new Set();
+
       for (const c of candidates) {
-        // Evaluasi sortir administratif otomatis
-        const evalResult = evaluateCandidate(c, criteria);
+        let resolvedVacancy = defaultVacancy;
+        if (isAutoMatch && c.appliedPosition) {
+          const matched = vacancyByTitle.get(String(c.appliedPosition).trim().toLowerCase());
+          if (matched) resolvedVacancy = matched;
+        }
+
+        const evalResult = {
+          statusSortir: 'Belum Disortir',
+          catatan: 'Menunggu peninjauan dan sortir HRD.'
+        };
+
+        if (resolvedVacancy.position_title) {
+          mergedPositions.add(resolvedVacancy.position_title);
+        }
 
         // Parse tanggal melamar dari Glints jika ada
         let parsedCreatedAt = null;
@@ -67,7 +101,7 @@ async function importGlints(req, res) {
 
         // Delegasi penyimpanan ke Model Candidate (Upsert & Relasi Pengalaman/Sertifikat)
         await Candidate.upsertFromGlints(conn, {
-          targetVacancyId,
+          targetVacancyId: resolvedVacancy.id,
           applicant: c,
           evalResult,
           parsedCreatedAt
@@ -79,8 +113,10 @@ async function importGlints(req, res) {
       await conn.commit();
       return res.status(200).json({
         success: true,
-        message: `${importedCount} berkas pelamar Glints berhasil diimpor dan disortir otomatis ke MySQL.`,
-        count: importedCount
+        message: `Berhasil menyatukan ${importedCount} pelamar dari ${uploadedFiles.length} berkas Glints ke master data (status: Belum Disortir untuk ditinjau HRD).`,
+        count: importedCount,
+        totalFiles: uploadedFiles.length,
+        positions: [...mergedPositions]
       });
     } catch (dbErr) {
       await conn.rollback();

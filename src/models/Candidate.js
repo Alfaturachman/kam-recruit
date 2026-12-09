@@ -162,12 +162,21 @@ class Candidate {
         status_sortir, notes, created_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, NOW()))
       ON DUPLICATE KEY UPDATE
+        vacancy_id = VALUES(vacancy_id),
         full_name = VALUES(full_name),
         email = VALUES(email),
         phone = VALUES(phone),
         age = VALUES(age),
+        gender = VALUES(gender),
         domicile_city = VALUES(domicile_city),
+        location_detail = VALUES(location_detail),
         expected_salary = VALUES(expected_salary),
+        education_degree = VALUES(education_degree),
+        study_major = VALUES(study_major),
+        campus_name = VALUES(campus_name),
+        total_experience_label = VALUES(total_experience_label),
+        about_me = VALUES(about_me),
+        skills_text = VALUES(skills_text),
         status_sortir = VALUES(status_sortir),
         notes = VALUES(notes),
         created_at = COALESCE(VALUES(created_at), created_at),
@@ -218,28 +227,29 @@ class Candidate {
       await conn.query('DELETE FROM candidate_experiences WHERE candidate_id = ?', [candidateId]);
       await conn.query('DELETE FROM candidate_certificates WHERE candidate_id = ?', [candidateId]);
 
-      if (applicant.lastExperience) {
-        const posTitle = applicant.lastExperience.split('(')[0].trim();
-        const compName = applicant.lastExperience.split('(')[1]?.replace(')', '').trim() || 'Perusahaan Terdahulu';
-        await conn.query(
-          `INSERT INTO candidate_experiences (candidate_id, position_title, company_name, duration_label, city, responsibilities)
-           VALUES (?, ?, ?, ?, ?, ?)`,
-          [
-            candidateId,
-            posTitle,
-            compName,
-            applicant.totalExperienceLabel || 'Pengalaman Terdaftar',
-            applicant.domicileCity,
-            JSON.stringify([applicant.aboutMe || 'Menjalankan tugas dan tanggung jawab operasional posisi.'])
-          ]
-        );
-      }
+      if (Array.isArray(applicant.experiencesList) && applicant.experiencesList.length > 0) {
+        for (const expItem of applicant.experiencesList) {
+          await conn.query(
+            `INSERT INTO candidate_experiences (candidate_id, position_title, company_name, duration_label, city, responsibilities)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [
+              candidateId,
+              expItem.positionTitle,
+              expItem.companyName,
+              expItem.durationLabel || applicant.totalExperienceLabel || '-',
+              applicant.domicileCity,
+              JSON.stringify(expItem.responsibilities || [])
+            ]
+          );
+        }
+      } else {
+        if (applicant.lastExperience) {
+          const posTitle = applicant.lastExperience.split('(')[0].trim();
+          const compName = applicant.lastExperience.split('(')[1]?.replace(')', '').trim() || 'Perusahaan';
+          const responsibilities = (applicant.aboutMe && !applicant.aboutMe.includes(' • Pengalaman '))
+            ? [applicant.aboutMe]
+            : [];
 
-      if (applicant.pastExperience) {
-        const pastLines = applicant.pastExperience.split('\n').map(l => l.trim()).filter(Boolean);
-        for (const line of pastLines) {
-          const posTitle = line.split('(')[0].trim();
-          const compName = line.split('(')[1]?.replace(')', '').trim() || 'Instansi Terdahulu';
           await conn.query(
             `INSERT INTO candidate_experiences (candidate_id, position_title, company_name, duration_label, city, responsibilities)
              VALUES (?, ?, ?, ?, ?, ?)`,
@@ -247,11 +257,31 @@ class Candidate {
               candidateId,
               posTitle,
               compName,
-              'Pengalaman Terdahulu',
+              applicant.totalExperienceLabel || '-',
               applicant.domicileCity,
-              JSON.stringify(['Pengalaman penugasan operasional sebelumnya.'])
+              JSON.stringify(responsibilities)
             ]
           );
+        }
+
+        if (applicant.pastExperience) {
+          const pastLines = applicant.pastExperience.split('\n').map(l => l.trim()).filter(Boolean);
+          for (const line of pastLines) {
+            const posTitle = line.split('(')[0].trim();
+            const compName = line.split('(')[1]?.replace(')', '').trim() || 'Instansi';
+            await conn.query(
+              `INSERT INTO candidate_experiences (candidate_id, position_title, company_name, duration_label, city, responsibilities)
+               VALUES (?, ?, ?, ?, ?, ?)`,
+              [
+                candidateId,
+                posTitle,
+                compName,
+                applicant.totalExperienceLabel || '-',
+                applicant.domicileCity,
+                JSON.stringify([])
+              ]
+            );
+          }
         }
       }
 
@@ -296,8 +326,6 @@ class Candidate {
       const [result] = await pool.query(
         `UPDATE candidates 
          SET status_sortir = ?,
-             status_interview = IF(status_interview = 'Belum Dihubungi', 'Bersedia', status_interview),
-             interview_schedule = IF(interview_schedule IS NULL OR interview_schedule = '-', 'Kamis, 5 Nov (13.00 WIB)', interview_schedule),
              updated_at = NOW()
          WHERE id IN (?)`,
         [statusSortir, candidateIds]
@@ -308,8 +336,38 @@ class Candidate {
 
   /**
    * Bulk update candidate interview schedule and/or response status
+   * Supports either a single shared interviewSchedule or per-candidate slot schedules array.
    */
-  static async bulkUpdateInterviewSchedule({ candidateIds, interviewSchedule, statusInterview }) {
+  static async bulkUpdateInterviewSchedule({ candidateIds, interviewSchedule, statusInterview, schedules }) {
+    if (Array.isArray(schedules) && schedules.length > 0) {
+      const conn = await pool.getConnection();
+      let affectedRows = 0;
+      try {
+        await conn.beginTransaction();
+        for (const item of schedules) {
+          if (!item || !item.id || !item.interviewSchedule) continue;
+          let sql = "UPDATE candidates SET interview_schedule = ?, updated_at = NOW()";
+          const params = [item.interviewSchedule];
+          const itemStatus = item.statusInterview || statusInterview;
+          if (itemStatus) {
+            sql += ', status_interview = ?';
+            params.push(itemStatus);
+          }
+          sql += " WHERE id = ? AND status_sortir = 'Lolos Sortir'";
+          params.push(item.id);
+          const [res] = await conn.query(sql, params);
+          affectedRows += res.affectedRows || 0;
+        }
+        await conn.commit();
+        return affectedRows;
+      } catch (err) {
+        await conn.rollback();
+        throw err;
+      } finally {
+        conn.release();
+      }
+    }
+
     let query = 'UPDATE candidates SET interview_schedule = ?, updated_at = NOW()';
     const params = [interviewSchedule];
 

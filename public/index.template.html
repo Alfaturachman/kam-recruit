@@ -76,6 +76,11 @@
 
 <body class="bg-slate-50 text-slate-900 font-sans antialiased text-xs md:text-sm selection:bg-blue-900 selection:text-white">
 
+  <!-- 0. LOGIN AUTHENTICATION OVERLAY -->
+  <!-- @include 'components/login-overlay.html' -->
+
+  <div id="app-protected-wrapper" class="hidden min-h-screen flex flex-col">
+
   <!-- 1. TOP HEADER / APP BAR COMPONENT -->
   <!-- @include 'components/header.html' -->
 
@@ -103,7 +108,12 @@
       <!-- VIEW 5: TAB PENYERAHAN CV KE MITRA -->
       <!-- @include 'components/tab-penyerahan.html' -->
 
+      <!-- VIEW 6: TAB MANAJEMEN PENGGUNA -->
+      <!-- @include 'components/tab-pengguna.html' -->
+
     </main>
+
+  </div>
 
   </div>
 
@@ -123,6 +133,7 @@
   <script src="/js/interview.js"></script>
   <script src="/js/rekapitulasi.js"></script>
   <script src="/js/penyerahan.js"></script>
+  <script src="/js/pengguna.js"></script>
   <script src="/js/modals.js"></script>
 
 </body>

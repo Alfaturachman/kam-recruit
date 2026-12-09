@@ -46,9 +46,10 @@ async function submitHrdAssessment(req, res) {
       await Candidate.updateHrdDecision(conn, id, decision, notes || null);
 
       // 3. Catat di tabel interview_assessments via Model Assessment
+      const actorName = evaluatorName || (req.user && req.user.full_name) || 'HRD Recruiter';
       await Assessment.record(conn, {
         candidateId: id,
-        evaluatorName: evaluatorName || 'HRD Recruiter',
+        evaluatorName: actorName,
         decision,
         notes: notes || '-'
       });
@@ -56,7 +57,7 @@ async function submitHrdAssessment(req, res) {
       // 4. Catat di tabel audit_logs via Model AuditLog
       await AuditLog.record(conn, {
         candidateId: id,
-        userName: evaluatorName || 'HRD Recruiter',
+        userName: actorName,
         actionType: 'HRD_INTERVIEW_ASSESSMENT',
         details: {
           previousStatus: oldState.status_hrd,

@@ -24,25 +24,43 @@
     <!-- Center / Right Controls -->
     <div class="flex items-center space-x-2 sm:space-x-4 shrink-0">
 
-      <!-- Live Server Time -->
-      <div
-        class="hidden md:flex items-center space-x-2 px-3 py-1.5 bg-slate-100 rounded-xl text-xs text-slate-600 border border-slate-200/80">
-        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="10" />
-          <polyline points="12 6 12 12 16 14" />
-        </svg>
-        <span>Server: <strong id="live-clock" class="text-slate-900 font-mono">14:52:10 WIB</strong></span>
-      </div>
+      <!-- User Officer Profile & Popover Menu -->
+      <div id="header-profile-wrapper" class="relative">
+        <button type="button" id="btn-user-menu" onclick="toggleProfileMenu()" aria-haspopup="menu"
+          aria-expanded="false"
+          class="flex items-center space-x-2 sm:space-x-3 rounded-2xl px-2 py-1 hover:bg-slate-100/80 transition cursor-pointer focus:outline-none">
+          <div class="text-right hidden sm:block">
+            <div id="header-user-name" class="text-xs font-bold text-slate-900">Iing Ariesta Sari, S.Psi.</div>
+            <div id="header-user-role" class="text-[11px] text-slate-500">Staf HRD</div>
+          </div>
+          <div id="header-user-avatar"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-blue-900 to-blue-700 text-white flex items-center justify-center font-bold text-xs shadow-xs border border-blue-950/20 shrink-0">
+            IA
+          </div>
+          <svg class="w-3.5 h-3.5 text-slate-400 hidden sm:block shrink-0" fill="none" stroke="currentColor"
+            stroke-width="2" viewBox="0 0 24 24">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
 
-      <!-- HRD Officer Profile -->
-      <div class="flex items-center space-x-2 sm:space-x-3 pl-1.5 sm:pl-2 border-l border-slate-200">
-        <div class="text-right hidden sm:block">
-          <div class="text-xs font-bold text-slate-900">Iing Ariesta Sari, S.Psi.</div>
-          <div class="text-[11px] text-slate-500">HRD Recruitment</div>
-        </div>
-        <div
-          class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-blue-900 to-blue-700 text-white flex items-center justify-center font-bold text-xs shadow-xs border border-blue-950/20 shrink-0">
-          SR
+        <!-- Small Top-Right Logout Popover -->
+        <div id="header-profile-menu" role="menu"
+          class="hidden absolute right-0 top-full mt-2 w-56 rounded-2xl bg-white border border-slate-200 shadow-xl py-2 z-50">
+          <div class="px-4 py-2 border-b border-slate-100">
+            <div id="menu-user-name" class="text-xs font-bold text-slate-900 truncate">Iing Ariesta Sari, S.Psi.</div>
+            <div id="menu-user-role" class="text-[11px] text-slate-500 truncate mt-0.5">Staf HRD</div>
+          </div>
+          <div class="px-2 pt-1.5">
+            <button type="button" onclick="logoutUser()" id="btn-logout" role="menuitem"
+              class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 transition cursor-pointer text-left">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span>Keluar</span>
+            </button>
+          </div>
         </div>
       </div>
 

@@ -3,23 +3,54 @@
  */
 let candidates = [];
 let vacancies = [];
+let currentUser = null;
 let currentSelectedCandidateId = null;
 let currentRekapPhase = 'tahap1';
 let currentInterviewFilter = 'ALL';
 let selectedWaCandidate = null;
 let currentWaTemplate = 'undangan';
 
-// Real-time Clock
-function updateClock() {
-  const clockEl = document.getElementById('live-clock');
-  if (clockEl) {
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
-    clockEl.textContent = `${timeStr}`;
+const AUTH_TOKEN_KEY = 'kam_auth_token';
+
+function getStoredToken() {
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY) || '';
+  } catch {
+    return '';
   }
 }
-setInterval(updateClock, 1000);
-updateClock();
+
+function setStoredToken(token) {
+  try {
+    if (token) localStorage.setItem(AUTH_TOKEN_KEY, token);
+    else localStorage.removeItem(AUTH_TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+// Wrap native fetch so all /api/v1/* calls carry Bearer token + same-origin cookies
+const _origFetch = window.fetch.bind(window);
+window.fetch = async function (input, init = {}) {
+  const url = typeof input === 'string' ? input : (input && input.url) || '';
+  const opts = { ...init };
+  if (url.startsWith('/api/v1/') && !url.startsWith('/api/v1/auth/login')) {
+    const headers = new Headers(opts.headers || {});
+    const token = getStoredToken();
+    if (token && !headers.has('Authorization')) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+    opts.headers = headers;
+    opts.credentials = opts.credentials || 'same-origin';
+  }
+  const response = await _origFetch(input, opts);
+  if (response.status === 401 && url.startsWith('/api/v1/') && !url.startsWith('/api/v1/auth/login')) {
+    setStoredToken('');
+    currentUser = null;
+    if (typeof showAuthScreen === 'function') showAuthScreen();
+  }
+  return response;
+};
 
 // URL Routing Mapping (HTML5 PushState SPA Router)
 const tabToRouteMap = {
@@ -27,18 +58,21 @@ const tabToRouteMap = {
   pelamar: '/pelamar',
   interview: '/interview',
   rekapitulasi: '/rekapitulasi',
-  penyerahan: '/mitra'
+  penyerahan: '/mitra',
+  pengguna: '/pengguna'
 };
 
 const routeToTabMap = {
   '/': 'dashboard',
+  '/login': 'dashboard',
   '/dashboard': 'dashboard',
   '/pelamar': 'pelamar',
   '/interview': 'interview',
   '/jadwal': 'interview',
   '/rekapitulasi': 'rekapitulasi',
   '/penyerahan': 'penyerahan',
-  '/mitra': 'penyerahan'
+  '/mitra': 'penyerahan',
+  '/pengguna': 'pengguna'
 };
 
 function getTabFromCurrentPath() {
@@ -48,12 +82,15 @@ function getTabFromCurrentPath() {
 
 // Tab Switcher Router (Apple HIG Seamless Segmented Control)
 function switchTab(tabId, updateHistory = true) {
+  if (currentUser && currentUser.role !== 'Staf HRD' && !['dashboard', 'rekapitulasi'].includes(tabId)) {
+    tabId = 'dashboard';
+  }
   const nav = document.getElementById('sidebar-nav');
   if (nav && !nav.classList.contains('hidden') && window.innerWidth < 1024) {
     nav.classList.add('hidden');
   }
 
-  const tabs = ['dashboard', 'pelamar', 'interview', 'rekapitulasi', 'penyerahan'];
+  const tabs = ['dashboard', 'pelamar', 'interview', 'rekapitulasi', 'penyerahan', 'pengguna'];
   tabs.forEach(t => {
     const section = document.getElementById(`tab-${t}`);
     const navBtn = document.getElementById(`nav-${t}`);
@@ -103,6 +140,9 @@ function switchTab(tabId, updateHistory = true) {
   if (tabId === 'penyerahan') {
     if (typeof renderMitraVacanciesTable === 'function') renderMitraVacanciesTable();
     if (typeof renderThirdPartyGrid === 'function') renderThirdPartyGrid();
+  }
+  if (tabId === 'pengguna' && typeof fetchUsers === 'function') {
+    fetchUsers();
   }
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -307,9 +347,192 @@ function renderPaginationBar({
   `;
 }
 
+function applyRoleUi(user) {
+  const nameEl = document.getElementById('header-user-name');
+  const roleEl = document.getElementById('header-user-role');
+  const avatarEl = document.getElementById('header-user-avatar');
+  const menuNameEl = document.getElementById('menu-user-name');
+  const menuRoleEl = document.getElementById('menu-user-role');
+  const roleLabel = `${user.role} · ${user.position_title || ''}`.replace(/ · $/, '');
+  if (nameEl) nameEl.textContent = user.full_name;
+  if (roleEl) roleEl.textContent = roleLabel;
+  if (menuNameEl) menuNameEl.textContent = user.full_name;
+  if (menuRoleEl) menuRoleEl.textContent = roleLabel;
+  if (avatarEl) {
+    const initials = user.full_name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(s => s[0].toUpperCase())
+      .join('');
+    avatarEl.textContent = initials || 'KR';
+  }
+
+  const isHrd = user.role === 'Staf HRD';
+  document.querySelectorAll('[data-role-hrd="true"]').forEach(el => {
+    el.classList.toggle('hidden', !isHrd);
+  });
+}
+
+function hideAuthBootSplash() {
+  const splashEl = document.getElementById('auth-boot-splash');
+  if (splashEl) splashEl.classList.add('hidden');
+}
+
+function showAuthScreen(errorMsg = '') {
+  hideAuthBootSplash();
+  const authEl = document.getElementById('auth-screen');
+  const appEl = document.getElementById('app-protected-wrapper');
+  const mobileNav = document.getElementById('mobile-bottom-nav');
+  if (authEl) authEl.classList.remove('hidden');
+  if (appEl) appEl.classList.add('hidden');
+  if (mobileNav) mobileNav.classList.add('hidden');
+  const errBox = document.getElementById('login-error-box');
+  if (errBox) {
+    if (errorMsg) {
+      errBox.textContent = errorMsg;
+      errBox.classList.remove('hidden');
+    } else {
+      errBox.classList.add('hidden');
+    }
+  }
+}
+
+function hideAuthScreen() {
+  hideAuthBootSplash();
+  const authEl = document.getElementById('auth-screen');
+  const appEl = document.getElementById('app-protected-wrapper');
+  const mobileNav = document.getElementById('mobile-bottom-nav');
+  if (authEl) authEl.classList.add('hidden');
+  if (appEl) appEl.classList.remove('hidden');
+  if (mobileNav) mobileNav.classList.remove('hidden');
+}
+
+function toggleLoginPassword() {
+  const inp = document.getElementById('login-password');
+  const btn = document.getElementById('btn-toggle-pwd');
+  if (!inp || !btn) return;
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    btn.textContent = 'Tutup';
+  } else {
+    inp.type = 'password';
+    btn.textContent = 'Lihat';
+  }
+}
+
+function fillDemoCredentials(username, password) {
+  const u = document.getElementById('login-username');
+  const p = document.getElementById('login-password');
+  if (u) u.value = username;
+  if (p) p.value = password;
+}
+
+async function submitLoginForm(e) {
+  e.preventDefault();
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errBox = document.getElementById('login-error-box');
+  const btn = document.getElementById('btn-login-submit');
+  if (errBox) errBox.classList.add('hidden');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Memverifikasi...';
+  }
+
+  try {
+    const res = await fetch('/api/v1/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ username, password })
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.message || 'Gagal masuk ke sistem.');
+    }
+    setStoredToken(json.token);
+    currentUser = json.user;
+    applyRoleUi(currentUser);
+    hideAuthScreen();
+    await initDynamicApp();
+    showToast(`Selamat datang, ${currentUser.full_name}`);
+  } catch (err) {
+    if (errBox) {
+      errBox.textContent = err.message;
+      errBox.classList.remove('hidden');
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Masuk ke Aplikasi';
+    }
+  }
+}
+
+function toggleProfileMenu() {
+  const menu = document.getElementById('header-profile-menu');
+  const btn = document.getElementById('btn-user-menu');
+  if (!menu) return;
+  const isHidden = menu.classList.toggle('hidden');
+  if (btn) btn.setAttribute('aria-expanded', String(!isHidden));
+}
+
+function closeProfileMenu() {
+  const menu = document.getElementById('header-profile-menu');
+  const btn = document.getElementById('btn-user-menu');
+  if (menu) menu.classList.add('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+document.addEventListener('click', (event) => {
+  const wrapper = document.getElementById('header-profile-wrapper');
+  if (wrapper && !wrapper.contains(event.target)) {
+    closeProfileMenu();
+  }
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    closeProfileMenu();
+  }
+});
+
+async function logoutUser() {
+  closeProfileMenu();
+  try {
+    await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' });
+  } catch {
+    // ignore network errors
+  }
+  setStoredToken('');
+  currentUser = null;
+  candidates = [];
+  showAuthScreen();
+}
+
+async function bootstrapAuthAndApp() {
+  try {
+    const res = await fetch('/api/v1/auth/me', { credentials: 'same-origin' });
+    const json = await res.json();
+    if (res.ok && json.success && json.user) {
+      currentUser = json.user;
+      applyRoleUi(currentUser);
+      hideAuthScreen();
+      await initDynamicApp();
+      return;
+    }
+  } catch {
+    // fallback to auth screen
+  }
+  showAuthScreen();
+}
+
 async function initDynamicApp() {
   try {
-    await fetchApplicants();
+    if (currentUser && currentUser.role === 'Staf HRD') {
+      await fetchApplicants();
+    }
     await fetchDashboardMetrics();
     await fetchVacancies();
     if (typeof loadMonthlyRecruitmentChart === 'function') {
@@ -318,14 +541,12 @@ async function initDynamicApp() {
 
     // Determine initial route from URL bar
     const initialTab = getTabFromCurrentPath();
-    if (initialTab !== 'dashboard') {
-      switchTab(initialTab, false);
-    }
+    switchTab(initialTab, false);
   } catch (err) {
     console.warn('Dynamic initialization fallback error:', err);
   }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  initDynamicApp();
+  bootstrapAuthAndApp();
 });

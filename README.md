@@ -13,9 +13,9 @@ Aplikasi terpadu pengelolaan seleksi pelamar alihdaya (*outsourcing*) PT Kinarya
 * **Runtime & Framework**: Node.js (LTS v20+) & Express.js
 * **Basis Data**: MySQL 8.0 (Engine InnoDB dengan Transaksi ACID)
 * **Pustaka Backend**:
-  * `exceljs`: Parser berkas ekspor Glints 28 kolom (*Flexible Nullable Design*)
+  * `exceljs`: Parser multi-format berkas ekspor Glints (format standar 17 kolom `.csv` per posisi / gabungan `glints_all_posisi.csv` serta kompatibilitas template 28 kolom)
   * `archiver`: Streaming pembuat berkas bundel `.zip` CV kandidat mitra
-  * `multer`: Penanganan berkas unggahan Excel dan PDF
+  * `multer`: Penanganan unggahan satu maupun banyak berkas sekaligus (*multi-file CSV/XLSX upload*) dan CV PDF
   * `mysql2`: Pool koneksi dan transaksi basis data
   * `cors` & `helmet`: Pengamanan header HTTP dan kontrol domain
 * **Frontend Architecture**:
@@ -49,10 +49,10 @@ Sistem mengadopsi perutean *Dedicated URL Routing* yang memungkinkan setiap modu
    * Menampilkan 4 KPI utama: Total Pelamar, Lolos Sortir, Terkonfirmasi Interview, dan Kandidat Siap Mitra.
    * Grafik visualisasi rekrutmen 12 bulan (Januari hingga Desember) yang 100% dinamis dihitung melalui agregasi SQL riil dari tabel `candidates` tanpa data fiktif atau hardcoded.
 
-2. **Master Data Pelamar Glints (Penyortiran Tahap I)**:
-   * Ekstraksi cerdas 28 kolom data Glints Excel/CSV.
-   * Evaluasi kesesuaian kualifikasi administratif otomatis (usia, pendidikan, dan domisili).
-   * Pratinjau dossier CV eksekutif terstandarisasi siap cetak A4.
+2. **Master Data Pelamar Terpusat (Penyatuan Multi-File CSV & Sortir Tahap I)**:
+   * Penyatuan 1 atau beberapa berkas ekspor Glints `.csv`/`.xlsx` yang terpisah per posisi (*multi-file upload*) ke dalam satu basis data terpusat.
+   * Pencocokan otomatis kolom `Job Title` terhadap 8 posisi lowongan aktif (`Administrasi Support`, `Technical Support`, `Sales Marketing`, `Team Leader Sales`, `Customer Engineer`, `Operator Mekanik`, `Security Pria`, `Security Wanita`).
+   * Evaluasi kesesuaian kualifikasi administratif otomatis (usia, jenjang pendidikan tersinkronisasi, dan domisili) serta pratinjau dossier CV eksekutif siap cetak A4.
 
 3. **Jadwal & Komunikasi WhatsApp Formal**:
    * Pemantauan status kehadiran wawancara: *Bersedia Hadir*, *Menolak*, atau *Reschedule*.
@@ -94,16 +94,19 @@ kam-recruit/
 │   │   ├── schema.sql           # Skema DDL tabel relasional MySQL
 │   │   └── seed.js              # Inisialisasi struktur dan data master lowongan
 │   ├── middlewares/
-│   │   └── upload.js            # Middleware Multer (Unggah berkas Excel/CSV)
+│   │   ├── auth.js              # Verifikasi JWT & pembatasan hak akses peran (RBAC)
+│   │   └── upload.js            # Middleware Multer (Unggah tunggal & multi-file CSV/Excel)
 │   ├── routes/
-│   │   ├── applicantRoutes.js   # Rute API /api/v1/applicants
+│   │   ├── applicantRoutes.js   # Rute API /api/v1/applicants (impor multi-file & sortir)
+│   │   ├── authRoutes.js        # Rute API /api/v1/auth
 │   │   ├── communicationRoutes.js # Rute API /api/v1/candidates
 │   │   ├── dashboardRoutes.js   # Rute API /api/v1/dashboard
 │   │   ├── handoverRoutes.js    # Rute API /api/v1/handover
 │   │   ├── recapRoutes.js       # Rute API /api/v1/recapitulation
+│   │   ├── userRoutes.js        # Rute API /api/v1/users
 │   │   └── vacancyRoutes.js     # Rute API /api/v1/vacancies (CRUD Lowongan)
 │   ├── services/
-│   │   ├── glintsParser.js      # Parser tangguh 28 kolom berkas Glints
+│   │   ├── glintsParser.js      # Parser multi-format Glints (17 kolom standar & 28 kolom legacy)
 │   │   ├── screeningEngine.js   # Mesin sortir administratif otomatis
 │   │   ├── waService.js         # Template pesan WhatsApp formal non-emoji
 │   │   └── zipBundler.js        # Generator arsip ZIP secara streaming
@@ -132,10 +135,11 @@ kam-recruit/
 │   ├── index.template.html      # Shell layout induk arsitektur komponen
 │   └── index.html               # Berkas antarmuka terkompilasi siap saji
 ├── sample_data/
-│   ├── Data_Pelamar_Glints_Dummy.xlsx  # Berkas sampel Glints 28 kolom
-│   └── Data_Pelamar_Glints_Dummy.csv   # Berkas sampel Glints versi CSV
+│   ├── glints_all_posisi.csv        # Gabungan 80 kandidat Glints lintas 8 posisi (17 kolom)
+│   └── glints_per_posisi/           # 8 berkas CSV terpisah per posisi (10 kandidat/file)
 ├── tests/
 │   ├── applicantApi.test.js
+│   ├── auth.test.js
 │   ├── database.test.js
 │   ├── frontendIntegration.test.js
 │   ├── glintsParser.test.js
@@ -197,16 +201,24 @@ node src/database/seed.js
   ```
 Akses aplikasi melalui peramban: **`http://localhost:3000`**
 
+### 6. Akun Login Default (Hasil Seeder)
+Setelah menjalankan `node src/database/seed.js`, dua akun bawaan berikut otomatis tersedia untuk masuk ke sistem:
+
+| Peran (*Role*) | Username | Password | Email | Hak Akses Utama |
+| :--- | :--- | :--- | :--- | :--- |
+| **Staf HRD** | `hrd_kam` | `KamHrd#2026` | `hrd@kam-recruit.local` | Akses penuh operasional rekrutmen (impor CSV Glints, sortir, WA, evaluasi wawancara, rekapitulasi, CRUD mitra & kelola pengguna) |
+| **Pimpinan** | `pimpinan_kam` | `KamPimpinan#2026` | `pimpinan@kam-recruit.local` | Akses pemantauan eksekutif (*read-only* Dashboard & Rekapitulasi) |
+
 ---
 
 ## Pengujian Otomatis (Automated Testing)
 
-Jalankan seluruh suite pengujian otomatis Jest (10 test suites, 22 unit & integration tests):
+Jalankan seluruh suite pengujian otomatis Jest (11 test suites, 30 unit & integration tests):
 ```bash
 npm test
 ```
 
-Seluruh pengujian mencakup verifikasi kesehatan server, parser 28 kolom Glints, logika penyortiran administratif, gateway WhatsApp non-emoji, evaluasi wawancara HRD, bundling ZIP berkas CV, koneksi basis data, dan integritas penyajian antarmuka klien.
+Seluruh pengujian mencakup verifikasi autentikasi RBAC, kesehatan server, parser 8 berkas CSV terpisah Glints (80 kandidat), impor penggabungan multi-file ke MySQL, logika penyortiran administratif, gateway WhatsApp non-emoji, evaluasi wawancara HRD, bundling ZIP berkas CV, koneksi basis data, dan integritas penyajian antarmuka klien.
 
 ---
 

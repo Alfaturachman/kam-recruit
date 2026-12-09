@@ -6,9 +6,8 @@
   <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
       <div>
-        <h2 class="text-base font-bold text-slate-900">Master Data Pelamar </h2>
-        <p class="text-xs text-slate-500">Penyaringan berkas pelamar berdasarkan parameter lowongan mitra pihak
-          ketiga</p>
+        <h2 class="text-base font-bold text-slate-900">Master Data Pelamar Terpusat</h2>
+        <p class="text-xs text-slate-500">Menyatukan & menyaring seluruh berkas pelamar lintas posisi dari ekspor Glints dalam satu tempat</p>
       </div>
       <div class="flex items-center space-x-2">
         <button onclick="openImportModal()"
@@ -35,12 +34,14 @@
         <select id="filter-posisi" onchange="filterCandidateTable()"
           class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none">
           <option value="ALL">Semua Posisi Lowongan</option>
-          <option value="Customer Service Rep">Customer Service Rep (Telkom Akses)</option>
-          <option value="Teknisi Jaringan Fiber">Teknisi Jaringan Fiber (Indonusa)</option>
-          <option value="Admin Logistik Gudang">Admin Logistik Gudang (Logistik Prima)</option>
-          <option value="Security Guard">Security Guard (PT KAM)</option>
-          <option value="Administrasi Sistem Operasi">Administrasi Sistem Operasi (Infomedia)</option>
-          <option value="Sales Promotor">Sales Promotor (Erajaya)</option>
+          <option value="Administrasi Support">Administrasi Support</option>
+          <option value="Technical Support">Technical Support</option>
+          <option value="Sales Marketing">Sales Marketing</option>
+          <option value="Team Leader Sales">Team Leader Sales</option>
+          <option value="Customer Engineer">Customer Engineer</option>
+          <option value="Operator Mekanik">Operator Mekanik</option>
+          <option value="Security Pria">Security Pria</option>
+          <option value="Security Wanita">Security Wanita</option>
         </select>
       </div>
       <div>

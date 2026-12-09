@@ -17,8 +17,8 @@ async function fetchApplicants() {
         nama: d.full_name,
         email: d.email,
         phone: d.phone,
-        posisi: d.position_title || 'Customer Service Rep',
-        mitra: d.partner_name || 'PT Telkom Akses',
+        posisi: d.position_title || '-',
+        mitra: d.partner_name || '-',
         pendidikan: d.education_degree,
         kampus: d.campus_name + (d.study_major ? ` (${d.study_major})` : ''),
         usia: d.age,
@@ -128,7 +128,7 @@ function renderCandidateTable(filteredList = null) {
         <span class="text-[11px] text-slate-400 block">${c.mitra}</span>
       </td>
       <td class="p-3">
-        <span class="font-medium text-slate-700">${c.pendidikan} (${c.kampus})</span>
+        <span class="font-medium text-slate-700">${c.pendidikan} - ${c.kampus}</span>
         <span class="text-[11px] text-slate-400 block">Usia ${c.usia} tahun, ${c.domisili}</span>
       </td>
       <td class="p-3">

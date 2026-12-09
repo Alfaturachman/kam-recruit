@@ -52,10 +52,11 @@ async function submitToPartner(req, res) {
       await Candidate.markSubmittedToPartner(conn, candidate_ids);
 
       // Catat riwayat penyerahan di tabel audit_logs via Model AuditLog
+      const actorName = (req.user && req.user.full_name) || 'HRD Recruiter';
       for (const cId of candidate_ids) {
         await AuditLog.record(conn, {
           candidateId: cId,
-          userName: 'HRD Recruiter',
+          userName: actorName,
           actionType: 'HANDOVER_TO_PARTNER',
           details: {
             partner: partner_name || 'Mitra Rekanan',

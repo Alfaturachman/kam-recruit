@@ -137,7 +137,7 @@ graph TD
   Mencakup tabel: `job_vacancies`, `candidates`, `candidate_experiences`, `candidate_certificates`, `interview_assessments`, dan `audit_logs` dengan tipe data InnoDB.
 
 - [x] **Langkah 2.5: Buat skrip seeder `src/database/seed.js`**
-  Memasukkan data referensi lowongan mitra: *PT Telkom Akses (Customer Service, max usia 27)*, *PT Indonusa Telemedia (Teknisi Fiber, max usia 30)*, *PT Logistik Prima (Admin Logistik, max usia 28)*.
+  Memasukkan data referensi 8 lowongan mitra/internal aktif: *Administrasi Support*, *Technical Support*, *Sales Marketing*, *Team Leader Sales*, *Customer Engineer*, *Operator Mekanik*, *Security Pria*, dan *Security Wanita*.
 
 - [x] **Langkah 2.6: Eksekusi migrasi dan jalankan tes database**
   Jalankan perintah: `node src/database/seed.js && npx jest tests/database.test.js`
@@ -244,7 +244,7 @@ graph TD
   Lakukan perbandingan: usia terhadap `maxAge`, jenjang terhadap `allowedEducation`, dan domisili kota terhadap `targetCity`.
 
 - [x] **Langkah 4.4: Implementasikan endpoint `POST /api/v1/applicants/import`**
-  Menerima berkas upload via `upload.single('file')`, memanggil `parseGlintsExcel`, mengeksekusi `evaluateCandidate`, dan menyimpannya ke tabel `candidates` MySQL.
+  Menerima berkas upload tunggal (`file`) maupun multi-file (`files` hingga 20 berkas) via `uploadExcel.fields(...)`, memanggil `parseGlintsExcel`, mengeksekusi `evaluateCandidate` sesuai pencocokan posisi `Job Title` (`vacancy_id='AUTO'`), dan menyimpannya ke tabel `candidates` MySQL.
 
 - [x] **Langkah 4.5: Jalankan tes unit screening engine**
   Jalankan perintah: `npx jest tests/screeningEngine.test.js`
@@ -690,3 +690,17 @@ Sebelum sistem dinyatakan siap diserahkan dan diuji dalam sidang Kerja Praktik:
 
 - [x] **Langkah 15.4: Pengujian & Sinkronisasi Repositori**  
   Menjalankan seluruh 10 test suite Jest (22 unit test) dengan hasil **100% PASS**, memperbarui kontainer Docker (`kam-recruit-app`), menyelaraskan dokumentasi teknis (`04_architecture.md`, `05_database.md`, `07_routing.md`, `09_user_manual.md`, `12_decision_log.md`, `13_changelog.md`), dan melakukan push kode bersih ke GitHub.
+
+---
+
+### Task 16: Dukungan 8 Posisi Lowongan, Dataset 80 Kandidat, & Penyatuan Multi-File CSV Glints (v2.14.0)
+*Tujuan*: Menyesuaikan dataset impor dengan struktur ekspor Glints 17 kolom yang terpisah per posisi, menyediakan fitur unggah sekaligus banyak berkas CSV agar kandidat lintas posisi menyatu di 1 master database, dan memverifikasi kelulusan seluruh suite pengujian otomatis.
+
+- [x] **Langkah 16.1: Pembuatan 8 Berkas CSV Terpisah & Berkas Gabungan (`sample_data/`)**  
+  Menyediakan folder `sample_data/glints_per_posisi/` berisi 8 file CSV (masing-masing 10 kandidat = **80 total**) serta berkas gabungan `sample_data/glints_all_posisi.csv` lengkap dengan kolom `Application Date`.
+- [x] **Langkah 16.2: Pembaruan `glintsParser.js`, `seed.js`, & `Candidate.js`**  
+  Mendukung parsing otomatis format 17 kolom standar Glints maupun template lama 28 kolom, menyinkronkan ke-8 posisi di `job_vacancies`, dan memperbarui `Candidate.upsertFromGlints` agar `vacancy_id` serta profil kandidat terbarui saat impor ulang.
+- [x] **Langkah 16.3: Penyatuan Multi-File CSV & Filter Dinamis (`applicantRoutes.js`, `applicantController.js`, `modals.html`, `modals.js`, `dashboard.js`)**  
+  Mengaktifkan `uploadExcel.fields([{ name: 'files', maxCount: 20 }, { name: 'file', maxCount: 1 }])`, pencocokan posisi `AUTO`, input `#file-import-input multiple`, serta pengisian dinamis dropdown `#filter-posisi` dan `#import-vacancy-id`.
+- [x] **Langkah 16.4: Pembaruan Suite Pengujian & Dokumentasi (`tests/` & `docs/`)**  
+  Memperbarui `tests/glintsParser.test.js` dan `tests/applicantApi.test.js` untuk memverifikasi 8 file CSV (80 kandidat terpusat), menjalankan `npx jest --runInBand` dengan hasil **11 suites / 30 tests PASS**, serta memperbarui `README.md` dan seluruh dokumen terkait di `docs/`.

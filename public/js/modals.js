@@ -11,8 +11,6 @@
       const initials = c.nama.split(' ').map(n => n[0]).slice(0, 2).join('');
       document.getElementById('m-avatar').textContent = initials;
       document.getElementById('m-name').textContent = c.nama;
-      document.getElementById('m-posisi').innerHTML = `${c.posisi}, Mitra <span class="font-bold text-slate-800">${c.mitra}</span>`;
-      document.getElementById('m-glints-id').textContent = `GLINTS-ID-${10000 + c.id}`;
       document.getElementById('m-status-sortir-badge').textContent = c.statusSortir;
 
       // Contacts & Basics
@@ -21,9 +19,6 @@
       document.getElementById('m-edu').textContent = `${c.pendidikan} - ${c.kampus}`;
       document.getElementById('m-domisili').textContent = `${c.domisili} (${c.usia} Thn)`;
 
-      // Executive Summary
-      document.getElementById('m-summary').textContent = c.ringkasan || c.catatan || 'Kandidat memenuhi kualifikasi umum dasar yang dipersyaratkan oleh mitra perusahaan.';
-
       // Render Riwayat Pengalaman Kerja
       const expContainer = document.getElementById('m-experience-list');
       expContainer.innerHTML = '';
@@ -31,14 +26,24 @@
         document.getElementById('m-exp-total-badge').textContent = `${c.pengalaman.length} Pengalaman Terverifikasi`;
         c.pengalaman.forEach(exp => {
           const expCard = document.createElement('div');
-          expCard.className = 'p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-2';
+          const redundantPattern = /^(?:Posisi|Perusahaan|Pengalaman|Keahlian terkait):|^Riwayat pekerjaan terdahulu$|^Pengalaman penugasan operasional sebelumnya\.?$|•\s*Pengalaman/i;
+          const dutyPoints = (exp.tugas || [])
+            .map(t => String(t || '').trim())
+            .filter(t => t && !redundantPattern.test(t));
 
-          let dutiesHtml = '';
-          if (exp.tugas && exp.tugas.length > 0) {
-            dutiesHtml = `<ul class="list-disc list-inside text-slate-600 text-[11px] space-y-1 mt-1.5 leading-relaxed">
-              ${exp.tugas.map(t => `<li>${t}</li>`).join('')}
-            </ul>`;
-          }
+          expCard.className = dutyPoints.length > 0
+            ? 'p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-2'
+            : 'p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80';
+
+          const dutiesHtml = dutyPoints.length > 0
+            ? `<ul class="list-disc list-inside text-slate-600 text-[11px] space-y-1 mt-1.5 leading-relaxed">
+              ${dutyPoints.map(t => `<li>${t}</li>`).join('')}
+            </ul>`
+            : '';
+
+          const formattedPeriode = String(exp.periode || '').replace(/^(\d+)\s+years?,\s*(\d+)\s+months?$/i, (_, y, m) => (
+            parseInt(m, 10) === 0 ? `${y} tahun` : `${y} tahun ${m} bulan`
+          ));
 
           expCard.innerHTML = `
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
@@ -46,7 +51,7 @@
                 <strong class="text-slate-900 font-bold text-xs">${exp.posisi}</strong>
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-blue-50 text-blue-900 border border-blue-200/60 whitespace-nowrap shrink-0">${exp.perusahaan}</span>
               </div>
-              <span class="text-slate-400 text-[11px] whitespace-nowrap shrink-0">${exp.periode}, ${exp.lokasi}</span>
+              <span class="text-slate-400 text-[11px] whitespace-nowrap shrink-0">${formattedPeriode}, ${exp.lokasi}</span>
             </div>
             ${dutiesHtml}
           `;
@@ -76,7 +81,6 @@
               <div>
                 <strong class="text-slate-900 block font-bold text-xs leading-snug">${cert.nama}</strong>
                 <span class="text-[11px] text-slate-500 block">${cert.penerbit} (${cert.tahun})</span>
-                <span class="text-[10px] text-slate-400 font-mono block mt-0.5">No. Reg: ${cert.noReg}</span>
               </div>
             </div>
             <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70 whitespace-nowrap shrink-0">
@@ -238,24 +242,51 @@
       document.getElementById('modal-import').classList.remove('hidden');
     }
 
+    function updateSelectedImportFiles(input) {
+      const lbl = document.getElementById('selected-file-lbl');
+      if (!lbl) return;
+      const files = Array.from(input?.files || []);
+      if (files.length === 0) {
+        lbl.textContent = '';
+        return;
+      }
+      if (files.length === 1) {
+        lbl.textContent = `1 berkas terpilih: ${files[0].name}`;
+        return;
+      }
+      const previewNames = files.slice(0, 3).map(f => f.name).join(', ');
+      const suffix = files.length > 3 ? ` (+${files.length - 3} lainnya)` : '';
+      lbl.textContent = `${files.length} berkas terpilih: ${previewNames}${suffix}`;
+    }
+
     async function executeImportSimulation() {
       const fileInput = document.getElementById('file-import-input');
-      if (fileInput && fileInput.files && fileInput.files.length > 0) {
+      const targetVacancyEl = document.getElementById('import-vacancy-id');
+      const targetVacancy = targetVacancyEl ? targetVacancyEl.value : 'AUTO';
+      const selectedFiles = Array.from(fileInput?.files || []);
+
+      if (selectedFiles.length > 0) {
         const formData = new FormData();
-        formData.append('file', fileInput.files[0]);
-        formData.append('vacancy_id', 1);
+        selectedFiles.forEach(file => formData.append('files', file));
+        if (targetVacancy && targetVacancy !== 'AUTO') {
+          formData.append('vacancy_id', targetVacancy);
+        }
 
         try {
-          showToast('Mengunggah & memproses berkas pelamar Glints...');
+          showToast(`Mengunggah & menyatukan ${selectedFiles.length} berkas pelamar Glints...`);
           const res = await fetch('/api/v1/applicants/import', {
             method: 'POST',
             body: formData
           });
           const json = await res.json();
           if (json.success) {
+            fileInput.value = '';
+            const lbl = document.getElementById('selected-file-lbl');
+            if (lbl) lbl.textContent = '';
             closeModal('modal-import');
-            showToast(json.message || 'Berkas Glints berhasil diimpor!');
+            showToast(json.message || 'Berkas Glints berhasil disatukan dan diimpor!');
             await fetchApplicants();
+            await fetchVacancies();
             await fetchDashboardMetrics();
           } else {
             alert('Gagal impor: ' + json.message);
@@ -263,10 +294,9 @@
         } catch (e) {
           console.warn('Backend offline, fallback simulation:', e);
           closeModal('modal-import');
-          showToast('12 berkas lamaran Glints berhasil diimpor ke basis data internal.');
+          showToast('Gagal terhubung ke server untuk mengimpor berkas Glints.');
         }
       } else {
-        closeModal('modal-import');
-        showToast('12 berkas lamaran Glints berhasil diimpor ke basis data internal.');
+        showToast('Silakan pilih minimal satu berkas CSV/XLSX ekspor Glints terlebih dahulu.');
       }
     }

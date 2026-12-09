@@ -4,6 +4,15 @@ const app = require('../src/app');
 const pool = require('../src/config/database');
 
 describe('WhatsApp Communication Module (Non-Emoji Compliance - ADR-004)', () => {
+  let token = '';
+
+  beforeAll(async () => {
+    const loginRes = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ username: 'hrd_kam', password: 'KamHrd#2026' });
+    token = loginRes.body.token;
+  });
+
   afterAll(async () => {
     await pool.end();
   });
@@ -34,6 +43,7 @@ describe('WhatsApp Communication Module (Non-Emoji Compliance - ADR-004)', () =>
 
     const res = await request(app)
       .put(`/api/v1/candidates/${candId}/interview-status`)
+      .set('Authorization', `Bearer ${token}`)
       .send({
         statusInterview: 'Bersedia',
         interviewSchedule: 'Kamis, 5 Nov (09.00 WIB)'
@@ -47,6 +57,7 @@ describe('WhatsApp Communication Module (Non-Emoji Compliance - ADR-004)', () =>
   it('harus memperbarui jadwal interview secara serentak (bulk) via API PUT /api/v1/candidates/bulk/interview-schedule', async () => {
     const res = await request(app)
       .put('/api/v1/candidates/bulk/interview-schedule')
+      .set('Authorization', `Bearer ${token}`)
       .send({
         interviewSchedule: 'Senin, 10 November 2026 pukul 10.00 WIB',
         statusInterview: 'Bersedia'
@@ -55,6 +66,32 @@ describe('WhatsApp Communication Module (Non-Emoji Compliance - ADR-004)', () =>
     expect(res.statusCode).toEqual(200);
     expect(res.body.success).toBeTruthy();
     expect(res.body.affectedRows).toBeGreaterThanOrEqual(0);
+  });
+
+  it('harus mendukung pembagian slot jam per kandidat (schedules[]) pada bulk interview schedule', async () => {
+    const [lolosRows] = await pool.query("SELECT id, status_interview, interview_schedule FROM candidates WHERE status_sortir = 'Lolos Sortir' LIMIT 2");
+    const schedules = lolosRows.map((row, idx) => ({
+      id: row.id,
+      interviewSchedule: `Rabu, 9 Desember 2026 pukul ${idx === 0 ? '09.00' : '09.30'} WIB`
+    }));
+
+    const res = await request(app)
+      .put('/api/v1/candidates/bulk/interview-schedule')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        schedules: schedules.length > 0 ? schedules : [{ id: 999999, interviewSchedule: 'Rabu, 9 Desember 2026 pukul 09.00 WIB' }]
+      });
+
+    expect(res.statusCode).toEqual(200);
+    expect(res.body.success).toBeTruthy();
+
+    for (const row of lolosRows) {
+      await pool.query('UPDATE candidates SET status_interview = ?, interview_schedule = ? WHERE id = ?', [
+        row.status_interview,
+        row.interview_schedule,
+        row.id
+      ]);
+    }
   });
 });
 

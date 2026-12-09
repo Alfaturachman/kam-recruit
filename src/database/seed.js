@@ -2,6 +2,7 @@ require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
 const pool = require('../config/database');
+const { hashPassword } = require('../services/authService');
 
 async function runMigrationAndSeed() {
   console.log('[MIGRATION] Running schema.sql...');
@@ -21,30 +22,66 @@ async function runMigrationAndSeed() {
     }
     console.log('[MIGRATION] All tables created successfully!');
 
-    // Check if vacancies already exist
-    const [existing] = await conn.query('SELECT COUNT(*) as cnt FROM job_vacancies');
-    if (existing[0].cnt === 0) {
-      console.log('[SEED] Inserting default partner job vacancies...');
-      const vacancies = [
-        ['Customer Service Rep', 'PT Telkom Akses', 'Semarang', 27, 'D3', 15, 'Dibuka'],
-        ['Teknisi Jaringan Fiber', 'PT Indonusa Telemedia', 'Semarang', 30, 'SMA/SMK', 20, 'Dibuka'],
-        ['Admin Logistik Gudang', 'PT Logistik Prima', 'Semarang', 28, 'SMA/SMK', 15, 'Dibuka'],
-        ['Security Guard', 'PT Kinarya Usaha Mandiri', 'Semarang', 35, 'SMA/SMK', 15, 'Dibuka'],
-        ['Administrasi Sistem Operasi', 'PT Infomedia Nusantara', 'Semarang', 28, 'D3', 10, 'Dibuka'],
-        ['Sales Promotor', 'PT Erajaya Swasembada', 'Semarang', 27, 'SMA/SMK', 20, 'Dibuka']
-      ];
+    // Seed default partner job vacancies covering multi-position openings (glints_all_posisi.csv & glints_per_posisi/)
+    console.log('[SEED] Ensuring multi-position partner job vacancies...');
+    const vacancies = [
+      ['Administrasi Support', 'PT Telkom Akses', 'Semarang', 28, 'D3', 10, 'Dibuka'],
+      ['Technical Support', 'PT Indonusa Telemedia', 'Semarang', 30, 'D3', 10, 'Dibuka'],
+      ['Sales Marketing', 'PT Erajaya Swasembada', 'Semarang', 30, 'SMA/SMK', 15, 'Dibuka'],
+      ['Team Leader Sales', 'PT Erajaya Swasembada', 'Semarang', 35, 'D3', 5, 'Dibuka'],
+      ['Customer Engineer', 'PT Infomedia Nusantara', 'Semarang', 30, 'S1', 10, 'Dibuka'],
+      ['Operator Mekanik', 'PT Logistik Prima', 'Semarang', 32, 'SMA/SMK', 12, 'Dibuka'],
+      ['Security Pria', 'PT Kinarya Usaha Mandiri', 'Semarang', 35, 'SMA/SMK', 15, 'Dibuka'],
+      ['Security Wanita', 'PT Kinarya Usaha Mandiri', 'Semarang', 32, 'SMA/SMK', 10, 'Dibuka']
+    ];
 
-      for (const v of vacancies) {
+    let insertedCount = 0;
+    for (const v of vacancies) {
+      const [found] = await conn.query(
+        'SELECT id FROM job_vacancies WHERE position_title = ? LIMIT 1',
+        [v[0]]
+      );
+      if (found.length === 0) {
         await conn.query(
           `INSERT INTO job_vacancies 
           (position_title, partner_name, target_city, max_age, min_education, quota, status) 
           VALUES (?, ?, ?, ?, ?, ?, ?)`,
           v
         );
+        insertedCount++;
       }
-      console.log('[SEED] 3 Default partner job vacancies seeded!');
-    } else {
-      console.log('[SEED] Job vacancies already present, skipping duplicate seed.');
+    }
+    console.log(`[SEED] Multi-position vacancies synced (${insertedCount} newly inserted).`);
+
+    const defaultUsers = [
+      [
+        'hrd_kam',
+        hashPassword('KamHrd#2026'),
+        'Iing Ariesta Sari, S.Psi.',
+        'hrd@kam-recruit.local',
+        'Staf HRD',
+        'Supervisor Support / HRD Recruitment'
+      ],
+      [
+        'pimpinan_kam',
+        hashPassword('KamPimpinan#2026'),
+        'Pimpinan PT KAM',
+        'pimpinan@kam-recruit.local',
+        'Pimpinan',
+        'Pimpinan Region Jateng & DIY'
+      ]
+    ];
+
+    for (const u of defaultUsers) {
+      const [uRows] = await conn.query('SELECT id FROM users WHERE username = ?', [u[0]]);
+      if (uRows.length === 0) {
+        await conn.query(
+          `INSERT INTO users (username, password_hash, full_name, email, role, position_title, is_active)
+           VALUES (?, ?, ?, ?, ?, ?, TRUE)`,
+          u
+        );
+        console.log(`[SEED] Created default user '${u[0]}' (${u[4]}).`);
+      }
     }
   } catch (err) {
     console.error('[MIGRATION/SEED ERROR]', err);

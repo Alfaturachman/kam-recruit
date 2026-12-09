@@ -27,12 +27,14 @@ const serveApp = (req, res) => {
   res.send(html);
 };
 
-app.get(['/', '/dashboard', '/pelamar', '/interview', '/jadwal', '/rekapitulasi', '/penyerahan', '/mitra'], serveApp);
+app.get(['/', '/login', '/dashboard', '/pelamar', '/interview', '/jadwal', '/rekapitulasi', '/penyerahan', '/mitra', '/pengguna'], serveApp);
 
 // Static Asset Serving (Frontend Client)
 app.use(express.static(path.join(__dirname, '../public')));
 
 // API Routes
+app.use('/api/v1/auth', require('./routes/authRoutes'));
+app.use('/api/v1/users', require('./routes/userRoutes'));
 app.use('/api/v1/dashboard', require('./routes/dashboardRoutes'));
 app.use('/api/v1/vacancies', require('./routes/vacancyRoutes'));
 app.use('/api/v1/applicants', require('./routes/applicantRoutes'));
