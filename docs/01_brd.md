@@ -6,7 +6,7 @@
 
 | Dokumen ID | Versi | Status | Tanggal Terbit | Pemilik Dokumen | Penulis |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **BRD-KAM-01** | **1.0.0** | Disetujui (Approved) | 30 Oktober 2026 | Divisi HRD & Operasional PT KAM | Tim Kerja Praktik UDINUS |
+| **BRD-KAM-01** | **1.0.0** | Disetujui (Approved) | 30 Oktober 2026 | Divisi HRD & Operasional PT KAM | Tim Kerja Praktek UDINUS |
 
 ---
 
@@ -64,7 +64,7 @@ Berdasarkan kerangka SMART (*Specific, Measurable, Achievable, Relevant, Time-bo
 ### 4.1 Dalam Lingkup (*In-Scope*)
 1. Pengelolaan repositori bank pelamar yang menyatukan satu atau beberapa berkas ekspor CSV Glints yang terpisah per posisi ke dalam satu master data terpusat (status awal `Belum Disortir`).
 2. Penyaringan administratif oleh HRD berdasarkan parameter: posisi, pendidikan, pencarian nama/kampus/keahlian, serta sortir status ke tahap wawancara.
-3. Pelacakan komunikasi & penjadwalan wawancara serentak (maksimal 8 kandidat/hari, sesi 09.00–11.30 & 14.00–16.00 WIB) via WhatsApp (Status: `Belum Dihubungi`, `Bersedia`, `Menolak`, `Tidak Merespons`).
+3. Pelacakan komunikasi & penjadwalan wawancara serentak (maksimal 8 kandidat/hari, sesi 09.00–10.30 WIB & 14.00–15.30 WIB) via WhatsApp (Status: `Belum Dihubungi`, `Bersedia`, `Menolak`, `Tidak Merespons`).
 4. Pengelolaan rekapitulasi seleksi bertahap:
    - **Rekapitulasi Tahap I**: Pelamar yang lolos sortir kualifikasi administrasi.
    - **Rekapitulasi Tahap II**: Kandidat yang telah mengikuti wawancara HRD dan memperoleh status *Lolos Seleksi HRD*.

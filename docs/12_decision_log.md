@@ -6,7 +6,7 @@
 
 | Dokumen ID | Versi | Status | Metode Keputusan | Arsitek Keputusan |
 | :--- | :--- | :--- | :--- | :--- |
-| **ADR-KAM-12** | **1.0.0** | Final Disetujui | Michael Nygard ADR Template | Tim Pengembang Kerja Praktik |
+| **ADR-KAM-12** | **1.0.0** | Final Disetujui | Michael Nygard ADR Template | Tim Pengembang Kerja Praktek |
 
 ---
 
@@ -51,7 +51,7 @@
   2. *Hilir*: Berhenti pada saat penyerahan berkas CV kandidat terpilih (Tahap II) kepada pihak ketiga.
   3. Proses seleksi lanjutan pihak ketiga (seperti tes teknis korporasi mitra dan wawancara *user* klien) berada di luar batas sistem internal PT KAM.
 * **Konsekuensi & Manfaat**:
-  - **Positif**: Ruang lingkup proyek terfokus, realistis diselesaikan dalam periode kerja praktik, dan secara tepat memecahkan masalah inti operasional HRD PT KAM.
+  - **Positif**: Ruang lingkup proyek terfokus, realistis diselesaikan dalam periode kerja praktek, dan secara tepat memecahkan masalah inti operasional HRD PT KAM.
   - **Risiko**: Masih bergantung pada ketersediaan ekspor data dari portal Glints.
 
 ---
@@ -166,7 +166,7 @@
   - **Separation of Concerns (SoC)**: Pemisahan peran yang tegas antara lapisan data, alur bisnis, dan antarmuka.
   - **Kerapian Kode**: Ukuran berkas controller berkurang drastis (contoh: applicantController.js turun dari 387 baris menjadi 175 baris yang bersih dan deklaratif).
   - **Kemudahan Pengujian**: Logika manipulasi data dapat diuji secara independen tanpa keterikatan erat pada siklus request/response HTTP.
-  - **Kesesuaian Standar Akademik**: Memenuhi ekspektasi dosen penguji Kerja Praktik terhadap implementasi arsitektur MVC yang bersih dan profesional.
+  - **Kesesuaian Standar Akademik**: Memenuhi ekspektasi dosen penguji Kerja Praktek terhadap implementasi arsitektur MVC yang bersih dan profesional.
 
 ---
 
@@ -175,7 +175,7 @@
   Penyortiran otomatis berbasis usia/domisili saat impor berisiko langsung menggugurkan kandidat sebelum ditinjau HRD, sementara fitur Unduh Bundel CV (ZIP) kurang relevan karena berkas CSV Glints tidak menyertakan file PDF fisik CV pelamar — kebutuhan riil tim HRD adalah rekapitulasi rapi per mitra dalam format Excel (`.xlsx`). Selain itu, peran RBAC disederhanakan menjadi 2 peran aktif (`Staf HRD` untuk operasional rekrutmen dan `Pimpinan` untuk monitoring & manajemen pengguna).
 * **Keputusan yang Diambil**:  
   1. Seluruh pelamar hasil impor multi-CSV (`POST /api/v1/applicants/import`) masuk dengan status default **`Belum Disortir`** untuk ditinjau langsung oleh HRD di Master Data Pelamar.
-  2. Menambahkan penjadwalan serentak 8 slot/hari (sesi `09.00–11.30` dan `14.00–16.00 WIB`) di modul Jadwal & Follow-up.
+  2. Menambahkan penjadwalan serentak 8 slot/hari (sesi `09.00–10.30 WIB` dan `14.00–15.30 WIB`) di modul Jadwal & Follow-up.
   3. Menghapus sub-tab `Kirim CV ke Mitra` & bundel ZIP; menggantinya dengan tombol **Ekspor Excel** (`.xlsx`) per baris posisi di Master Mitra (`GET /api/v1/recapitulation/export-excel?vacancy_id=...`).
 * **Konsekuensi & Manfaat**:
   - Tidak ada kandidat terlewat penyaringan otomatis, dan mitra menerima laporan `.xlsx` khusus kandidat `Lolos Seleksi HRD` sesuai kebutuhan nyata HRD PT KAM.

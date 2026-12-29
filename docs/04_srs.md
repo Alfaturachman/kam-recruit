@@ -7,7 +7,7 @@
 
 | Dokumen ID | Versi | Status | Tanggal Berlaku | Penulis | Reviewer |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **SRS-KAM-04** | **1.0.0** | Disetujui (Approved) | 30 Oktober 2026 | Tim Kerja Praktik UDINUS | Tim Teknis & HRD PT KAM |
+| **SRS-KAM-04** | **1.0.0** | Disetujui (Approved) | 30 Oktober 2026 | Tim Kerja Praktek UDINUS | Tim Teknis & HRD PT KAM |
 
 ---
 

@@ -6,7 +6,7 @@
 
 | Dokumen ID | Versi | Status | Metode Deployment | DevOps Lead |
 | :--- | :--- | :--- | :--- | :--- |
-| **DPL-KAM-10** | **1.0.0** | Final Disetujui | Docker Compose / Nginx Reverse Proxy | Tim Pengembang Kerja Praktik |
+| **DPL-KAM-10** | **1.0.0** | Final Disetujui | Docker Compose / Nginx Reverse Proxy | Tim Pengembang Kerja Praktek |
 
 ---
 

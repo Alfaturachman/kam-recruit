@@ -585,7 +585,7 @@ graph TD
 
 ## Verifikasi Akhir Kesiapan Sistem (*End-to-End Readiness Checklist*)
 
-Sebelum sistem dinyatakan siap diserahkan dan diuji dalam sidang Kerja Praktik:
+Sebelum sistem dinyatakan siap diserahkan dan diuji dalam sidang Kerja Praktek:
 - [x] **Tes 1**: Berkas [Data_Pelamar_Glints_Dummy.xlsx](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/Laporan/Data_Pelamar_Glints_Dummy.xlsx) berhasil diimpor 100% tanpa ada baris data yang hilang atau crash.
 - [x] **Tes 2**: Pak Imam Kuswoyo (44 tahun) otomatis mendapatkan status `Tidak Memenuhi Syarat` saat melamar lowongan dengan batas usia 27 tahun.
 - [x] **Tes 3**: Tautan WhatsApp yang dihasilkan tidak mengandung karakter emoji apa pun dan nomor telepon tersimpan utuh.

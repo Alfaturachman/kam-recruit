@@ -13,7 +13,7 @@ Pembaruan ini menyelaraskan seluruh kode aplikasi dan dokumen `docs/` dengan alu
 ### Added (Aturan Rekayasa & Fitur Alur Final)
 * **Aturan Rekayasa `pstack` Aktif ([`.agents/rules/pstack.md`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/.agents/rules/pstack.md))**: Mengaktifkan aturan *Laziness Protocol*, *Comment Sicko*, *Subtract Before You Add*, *Boundary Discipline*, dan *Prove It Works* di repositori.
 * **Ekspor Excel (`.xlsx`) Per Mitra / Posisi ([`src/controllers/recapController.js`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/src/controllers/recapController.js), [`public/js/penyerahan.js`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/public/js/penyerahan.js))**: Aksi ekspor kandidat `Lolos Seleksi HRD` per baris lowongan mitra via `?vacancy_id=`.
-* **Penjadwalan Serentak 8 Slot/Hari (`09.00–11.30` & `14.00–16.00 WIB`)**: Distribusi jadwal wawancara otomatis 8 kandidat per hari kerja melalui modal Atur Jadwal Serentak (`public/js/interview.js`, `src/models/Candidate.js`).
+* **Penjadwalan Serentak 8 Slot/Hari (`09.00–10.30 WIB` & `14.00–15.30 WIB`)**: Distribusi jadwal wawancara otomatis 8 kandidat per hari kerja melalui modal Atur Jadwal Serentak (`public/js/interview.js`, `src/models/Candidate.js`).
 * **Akses Penuh Pimpinan & RBAC Terpisah**: Pimpinan (`Iing Ariesta Sari`) memantau Dashboard & Rekapitulasi (`stage1`/`stage2`) serta mengelola Manajemen Pengguna (`/api/v1/users`), sementara `Staf HRD` (`Retno Dwi Kurniati`) mengelola operasional seleksi penuh.
 
 ### Changed & Removed (*Subtract Before You Add* & *Comment Sicko*)
@@ -520,5 +520,5 @@ Rilis penuh versi 1.0.0 menandai penyelesaian prototipe sistem operasional manaj
 ### Added
 * Pemodelan visual proses bisnis berjalan (*As-Is*) menggunakan PlantUML *Activity Diagram* pada `Laporan/Alur Pelamar.md`.
 * Analisis akar masalah (*Root Cause Analysis*) penanganan seleksi pelamar Glints dan kerapuhan spreadsheet tunggal.
-* Penyusunan naskah akademik Laporan Kerja Praktik UDINUS Bab I (Pendahuluan) dan Bab II (Landasan Teori) dalam format Markdown dan dokumen Microsoft Word (`BAB I dan BAB II.docx`) berstandar pedoman penulisan Fakultas Ilmu Komputer UDINUS.
+* Penyusunan naskah akademik Laporan Kerja Praktek UDINUS Bab I (Pendahuluan) dan Bab II (Landasan Teori) dalam format Markdown dan dokumen Microsoft Word (`BAB I dan BAB II.docx`) berstandar pedoman penulisan Fakultas Ilmu Komputer UDINUS.
 

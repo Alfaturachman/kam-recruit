@@ -6,7 +6,7 @@
 
 | Dokumen ID | Versi | Status | Tanggal Rilis | Desain Filosofi | Tim Desain UI/UX |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **DSN-KAM-06** | **2.0.0** | Final Disetujui | 30 Oktober 2026 | Apple Human Interface Guidelines (HIG) | Tim Pengembang Kerja Praktik |
+| **DSN-KAM-06** | **2.0.0** | Final Disetujui | 30 Oktober 2026 | Apple Human Interface Guidelines (HIG) | Tim Pengembang Kerja Praktek |
 
 ---
 

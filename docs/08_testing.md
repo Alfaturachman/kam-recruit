@@ -6,7 +6,7 @@
 
 | Dokumen ID | Versi | Status | Metode Pengujian | QA Lead | Stakeholder UAT |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **TST-KAM-08** | **1.0.0** | Lulus (Passed) | Black-Box Testing & UAT | Tim Penguji Kerja Praktik | Tim HRD PT KAM |
+| **TST-KAM-08** | **1.0.0** | Lulus (Passed) | Black-Box Testing & UAT | Tim Penguji Kerja Praktek | Tim HRD PT KAM |
 
 ---
 
@@ -98,8 +98,8 @@ pie title Hasil Evaluasi UAT oleh Pemangku Kepentingan PT KAM
 
 Dengan ini dinyatakan bahwa sistem **KAM Recruit** telah diuji secara menyeluruh dan memenuhi seluruh kebutuhan fungsional serta kualitas operasional yang disepakati:
 
-* **Pihak Pengembang (Mahasiswa Kerja Praktik UDINUS)**:  
-  *Nama*: Tim Pengembang Kerja Praktik  
+* **Pihak Pengembang (Mahasiswa Kerja Praktek UDINUS)**:  
+  *Nama*: Tim Pengembang Kerja Praktek  
   *Status*: **Tuntas & Siap Digunakan (Production Ready)**
 
 ### 3.3 Verifikasi Automated Jest Suite (Pasca-Refaktor `pstack`, 30 Desember 2026)

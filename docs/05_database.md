@@ -6,7 +6,7 @@
 
 | Dokumen ID | Versi | Status | Tanggal Rilis | RDBMS Target | Database Engineer |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **DBD-KAM-05** | **1.0.0** | Final Disetujui | 30 Oktober 2026 | MySQL 8.0+ / PostgreSQL 15+ | Tim Pengembang Kerja Praktik |
+| **DBD-KAM-05** | **1.0.0** | Final Disetujui | 30 Oktober 2026 | MySQL 8.0+ / PostgreSQL 15+ | Tim Pengembang Kerja Praktek |
 
 ---
 

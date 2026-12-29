@@ -6,7 +6,7 @@
 
 | Dokumen ID | Versi | Status | Tanggal Terbit | Klasifikasi | Penyusun |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **FRD-KAM-03** | **1.0.0** | Final Disetujui | 30 Oktober 2026 | Dokumen Teknis Rekayasa Perangkat Lunak | Tim Pengembang Kerja Praktik |
+| **FRD-KAM-03** | **1.0.0** | Final Disetujui | 30 Oktober 2026 | Dokumen Teknis Rekayasa Perangkat Lunak | Tim Pengembang Kerja Praktek |
 
 ---
 

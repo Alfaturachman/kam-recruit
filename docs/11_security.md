@@ -6,7 +6,7 @@
 
 | Dokumen ID | Versi | Status | Standar Acuan | Information Security Lead |
 | :--- | :--- | :--- | :--- | :--- |
-| **SEC-KAM-11** | **1.0.0** | Final Disetujui | OWASP Top 10:2021 & UU PDP No. 27/2022 | Tim Pengembang Kerja Praktik |
+| **SEC-KAM-11** | **1.0.0** | Final Disetujui | OWASP Top 10:2021 & UU PDP No. 27/2022 | Tim Pengembang Kerja Praktek |
 
 ---
 

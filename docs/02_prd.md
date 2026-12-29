@@ -6,7 +6,7 @@
 
 | Dokumen ID | Versi | Status | Tanggal Terbit | Target Rilis | Product Manager / Lead |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **PRD-KAM-02** | **1.0.0** | Final (Ready for Dev) | 30 Oktober 2026 | Q4 2026 | Tim Pengembang Kerja Praktik |
+| **PRD-KAM-02** | **1.0.0** | Final (Ready for Dev) | 30 Oktober 2026 | Q4 2026 | Tim Pengembang Kerja Praktek |
 
 ---
 
@@ -190,5 +190,5 @@ Scenario: Mengunduh rekap Excel kandidat lolos per posisi mitra
 | **Must Have (Wajib - v1.0)** | - Impor & repositori data pelamar Glints<br>- Filter parameter kualifikasi dasar<br>- Rekapitulasi Tahap I & Tahap II (1 database)<br>- Input keputusan wawancara HRD<br>- Modal CV Dossier (Pengalaman & Sertifikat)<br>- Print stylesheet CV A4 bebas elemen UI | Kebutuhan paling vital untuk menghentikan penggunaan spreadsheet manual yang rawan rusak. |
 | **Should Have (Penting - v1.0)** | - Template WhatsApp formal otomatis<br>- Metrik pelacakan respons kandidat (40% vs 60%)<br>- Grid kartu kandidat siap serah ke mitra<br>- Salin ringkasan profil kandidat ke clipboard | Meningkatkan efisiensi kerja recruiter harian dan standarisasi pesan. |
 | **Could Have (Tambahan - v1.1)** | - Integrasi WhatsApp Business Cloud API langsung<br>- Ekspor Excel rekapitulasi (.xlsx otomatis)<br>- Notifikasi email otomatis ke klien mitra | Memberikan kenyamanan tambahan jika sumber daya tersedia. |
-| **Won't Have (Fase Ini)** | - Portal login pelamar mandiri (tetap Glints)<br>- Video interview terintegrasi (tetap Google Meet/tatap muka)<br>- Penggajian & absensi penempatan | Berada di luar batas masalah operasional kerja praktik PT KAM. |
+| **Won't Have (Fase Ini)** | - Portal login pelamar mandiri (tetap Glints)<br>- Video interview terintegrasi (tetap Google Meet/tatap muka)<br>- Penggajian & absensi penempatan | Berada di luar batas masalah operasional kerja praktek PT KAM. |
 

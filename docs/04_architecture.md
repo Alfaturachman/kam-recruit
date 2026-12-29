@@ -6,7 +6,7 @@
 
 | Dokumen ID | Versi | Status | Tanggal Rilis | Klasifikasi | Arsitek Sistem |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **ARC-KAM-04** | **2.1.0** | Final Disetujui | 31 Oktober 2026 | Dokumen Arsitektur Perangkat Lunak | Tim Pengembang Kerja Praktik |
+| **ARC-KAM-04** | **2.1.0** | Final Disetujui | 31 Oktober 2026 | Dokumen Arsitektur Perangkat Lunak | Tim Pengembang Kerja Praktek |
 
 ---
 

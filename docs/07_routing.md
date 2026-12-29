@@ -6,7 +6,7 @@
 
 | Dokumen ID | Versi | Status | Protokol | Format Data | Arsitek API |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **API-KAM-07** | **2.0.0** | Final Disetujui | HTTPS / RESTful | JSON (application/json) | Tim Pengembang Kerja Praktik |
+| **API-KAM-07** | **2.0.0** | Final Disetujui | HTTPS / RESTful | JSON (application/json) | Tim Pengembang Kerja Praktek |
 
 ---
 
@@ -269,7 +269,7 @@ graph LR
 * **Deskripsi**: Memperbarui respon kehadiran kandidat (`Belum Dihubungi`, `Bersedia`, `Menolak`, `Tidak Merespons`, `Tidak Diproses`) dan jadwal wawancara, atau menghasilkan URL WhatsApp formal non-emoji.
 
 #### 5b. `PUT /api/v1/candidates/bulk/interview-schedule`
-* **Deskripsi**: Memperbarui jadwal wawancara secara serentak untuk banyak kandidat sekaligus. Mendukung payload `schedules: [{ id, interviewSchedule, statusInterview }]` untuk pembagian 8 slot harian otomatis (`09.00–11.30` dan `14.00–16.00 WIB`) maupun `interviewSchedule` tunggal.
+* **Deskripsi**: Memperbarui jadwal wawancara secara serentak untuk banyak kandidat sekaligus. Mendukung payload `schedules: [{ id, interviewSchedule, statusInterview }]` untuk pembagian 8 slot harian otomatis (`09.00–10.30 WIB` dan `14.00–15.30 WIB`) maupun `interviewSchedule` tunggal.
 
 ---
 
