@@ -20,9 +20,10 @@ Aplikasi **KAM Recruit** dapat diakses melalui komputer kerja dengan peramban mo
 * Resolusi layar yang disarankan: Minimal 1366 × 768 piksel.
 
 ### 1.2 Masuk ke Dalam Sistem (*Login*)
-1. Buka peramban dan akses alamat URL internal sistem: `https://recruit.kinarya.co.id` (atau buka file lokal `Laporan/index.html`).
-2. Masukkan alamat email resmi kantor (contoh: `recruiter@kinarya.co.id`) dan kata sandi yang telah didaftarkan.
+1. Buka peramban dan akses alamat URL sistem: `http://localhost:3000` (atau domain produksi `https://recruit.kinarya.co.id`).
+2. Masukkan **Username** (`hrd_kam` untuk **Staf HRD** Retno Dwi Kurniati, atau `pimpinan_kam` untuk **Pimpinan** Iing Ariesta Sari) dan kata sandi akun Anda.
 3. Klik tombol **Masuk ke Workspace**.
+4. Untuk keluar dari sistem, klik area profil di pojok kanan atas header untuk membuka pop-up menu lalu pilih **Keluar**.
 
 ---
 
@@ -32,7 +33,7 @@ Setelah berhasil masuk, Anda akan disambut oleh Dashboard Utama yang terbagi men
 
 ```
 +=======================================================================================+
-| [KAM] KAM RECRUIT                                                    [Iing Ariesta Sari] |
+| [KAM] KAM RECRUIT                                                  [Retno Dwi Kurniati] |
 +=======================================================================================+
 | [NAVIGASI TAB]                                                                        |
 | [1. Dashboard]  [2. Bank Pelamar]  [3. Interview WA]  [4. Rekapitulasi]  [5. Mitra]   |
@@ -51,17 +52,18 @@ Sistem mendukung perutean URL langsung (*Direct Deep-Link*) sehingga Anda dapat 
 
 | Alamat URL Peramban | Modul Antarmuka | Fungsi Utama |
 | :--- | :--- | :--- |
-| `http://localhost:3000/dashboard` | **Dashboard & Funnel** | Metrik analitik rekrutmen & grafik rekapitulasi bulanan riil (Jan–Des) |
-| `http://localhost:3000/pelamar` | **Data Pelamar** | Master Data Pelamar, penyortiran administratif otomatis & dossier pelamar |
-| `http://localhost:3000/interview` | **Jadwal & Follow-up** | Pelacakan jadwal wawancara HRD & gateway template WhatsApp Web |
-| `http://localhost:3000/rekapitulasi` | **Rekapitulasi Dua Tahap** | Matriks evaluasi hasil seleksi Tahap I & Tahap II serta ekspor CSV |
-| `http://localhost:3000/mitra` | **Master Mitra & Kirim CV** | Manajemen CRUD permintaan mitra aktif & penyerahan berkas CV |
+| `http://localhost:3000/dashboard` | **Dashboard** | Metrik analitik rekrutmen & grafik rekapitulasi bulanan riil (Jan–Des) |
+| `http://localhost:3000/pelamar` | **Data Pelamar** | Master Data Pelamar, penyatuan multi-CSV & sortir manual HRD (`Staf HRD`) |
+| `http://localhost:3000/interview` | **Jadwal & Follow-up** | Penjadwalan serentak 8 slot/hari & gateway WhatsApp Web (`Staf HRD`) |
+| `http://localhost:3000/rekapitulasi` | **Rekapitulasi Data** | Matriks evaluasi hasil seleksi Tahap I & Tahap II + ekspor Excel (`Staf HRD` & `Pimpinan`) |
+| `http://localhost:3000/mitra` | **Master Mitra** | Manajemen CRUD permintaan mitra aktif & Ekspor Excel per mitra (`Staf HRD`) |
+| `http://localhost:3000/pengguna` | **Manajemen Pengguna** | Tambah, edit, dan hapus akun pengguna sistem (`Pimpinan`) |
 
 ### 2.2 Makna 4 Kartu Metrik KPI Atas:
 1. **Total Lamaran (Glints)**: Jumlah seluruh berkas pendaftaran yang diimpor dari portal lowongan kerja Glints.
-2. **Lolos Sortir Kualifikasi (Tahap I)**: Jumlah pelamar yang lolos seleksi administratif awal sesuai kriteria usia, pendidikan, dan domisili.
-3. **Konfirmasi Hadir Interview**: Menggambarkan kondisi riil respon pelamar (contoh: 20 bersedia hadir wawancara dari 50 pelamar yang dihubungi, dengan tingkat respon 40%).
-4. **Lolos HRD & Siap Serah (Tahap II)**: Jumlah kandidat yang telah menyelesaikan wawancara HRD dengan keputusan lolos seleksi dan siap diserahkan berkas CV-nya ke pihak ketiga.
+2. **Lolos Sortir Kualifikasi (Tahap I)**: Jumlah pelamar yang lolos seleksi administratif setelah ditinjau HRD.
+3. **Konfirmasi Hadir Interview**: Menggambarkan kondisi respon pelamar yang bersedia hadir wawancara.
+4. **Lolos HRD (Tahap II)**: Jumlah kandidat yang telah menyelesaikan wawancara HRD dengan keputusan `Lolos Seleksi HRD`.
 
 ---
 
@@ -74,10 +76,9 @@ Gunakan modul ini untuk menggabungkan berkas CSV ekspor Glints yang terpisah per
 flowchart TD
     A[Buka Tab Data Pelamar & Klik 'Impor Data Glints'] --> B[Pilih 1 File Gabungan atau Beberapa CSV per Posisi sekaligus]
     B --> C[Pilih Target 'Otomatis Gabungkan Sesuai Job Title' -> Mulai Impor]
-    C --> D[Seluruh Kandidat Lintas Posisi Tersatu & Tersortir Otomatis]
-    D --> E{Memenuhi Syarat?}
-    E -- Ya --> F[Klik 'Loloskan' atau Centang Seleksi Massal]
-    E -- Tidak --> G[Tercatat 'Tidak Memenuhi Syarat']
+    C --> D[Seluruh Kandidat Lintas Posisi Tersatu dengan Status 'Belum Disortir']
+    D --> E[HRD Saring Manual via Filter Posisi/Pendidikan/Cari]
+    E --> F[Klik 'Loloskan' atau Seleksi Massal -> Konfirmasi Modal]
     F --> H[Kandidat Masuk Antrean Lolos Sortir Tahap I]
 ```
 
@@ -146,74 +147,39 @@ Gunakan modul ini pada saat dan setelah sesi wawancara tatap muka atau Google Me
 
 ---
 
-### 3.4 Modul 4: Pratinjau Lembar CV Dossier & Pencetakan A4
-Modul ini menyajikan lembar CV profesional berstandar Apple HIG lengkap dengan riwayat pengalaman dan sertifikasi.
+### 3.4 Modul 4: Pratinjau Lembar CV Dossier
+Modul ini menyajikan rincian profil pelamar berstandar Apple HIG lengkap dengan riwayat pengalaman dan sertifikasi pendidikan.
 
 1. Klik tombol **Lihat CV** di mana pun tombol tersebut berada pada tabel atau kartu.
 2. Modal CV Dossier akan menampilkan:
-   - Identitas pelamar dan nomor verifikasi Glints ID.
-   - Kontak terhubung (WhatsApp dan Email aktif).
-   - **Riwayat Pengalaman Kerja**: Menampilkan nama perusahaan, periode masa kerja, dan daftar tanggung jawab terperinci.
-   - **Sertifikasi & Lisensi Resmi**: Menampilkan lisensi BNSP/Kemnaker/ETS lengkap dengan nomor registrasi kredensial dan lencana `✓ Glints Verified`.
-3. **Mencetak Dokumen CV Bersih**:
-   - Klik tombol **Cetak / Ekspor PDF** pada bilah atas modal (atau tekan kombinasi tombol `Ctrl + P`).
-   - Jendela cetak peramban akan terbuka.
-   - Pastikan tujuan (*Destination*) dipilih **Save as PDF** dengan ukuran kertas **A4**.
-   - Perhatikan bahwa seluruh bilah navigasi dan tombol aplikasi otomatis disembunyikan, menghasilkan lembar CV yang bersih dan rapi.
-4. **Menyalin Profil Cepat**:
-   - Klik tombol **Salin Profil** untuk menyalin seluruh ringkasan CV kandidat ke *clipboard*, siap ditempelkan (*paste*) ke pesan koordinasi tim.
-5. **Menutup Modal Dialog Fleksibel (*Non-Strict Dismiss*)**:
-   - Seluruh jendela modal dalam sistem (Dossier CV, Keputusan Wawancara, Impor Glints, Tambah Mitra, Jadwal Wawancara, dan Konfirmasi Sortir) dapat ditutup sewaktu-waktu dengan mengklik area gelap latar belakang di luar kotak dialog, menekan tombol **Batal / Tutup**, atau menekan tombol keyboard `Escape`.
+   - Identitas avatar dan lencana status sortir pelamar.
+   - Kontak terhubung (WhatsApp, Email, Pendidikan Terakhir beserta kampus & jurusan, serta Domisili & Usia).
+   - **Riwayat Pengalaman Kerja**: Menampilkan nama perusahaan, durasi berbahasa Indonesia, lokasi, dan rincian tanggung jawab (`Responsibilities`).
+   - **Sertifikat & Pendidikan Terverifikasi**: Menampilkan ijazah/kompetensi dan lencana `Glints Verified` pada kartu penuh.
+   - **Kompetensi Utama**: Pill tag keahlian teknis kandidat.
+3. **Menyalin Profil Cepat**:
+   - Klik tombol **Salin Profil** untuk menyalin ringkasan profil kandidat ke *clipboard* perangkat recruiter.
+4. **Menutup Modal Dialog Fleksibel (*Non-Strict Dismiss*)**:
+   - Seluruh jendela modal dalam sistem (Dossier CV, Keputusan Wawancara, Impor Glints, Tambah Mitra, Jadwal Wawancara, Pengguna, dan Konfirmasi Sortir) dapat ditutup dengan mengklik area luar dialog, tombol **Tutup / Batal**, atau tombol `Escape`.
 
 ---
 
-### 3.5 Modul 5: Master Mitra Rekanan & Penyerahan Berkas CV
-Modul ini merupakan pusat kendali terpadu untuk mengelola permintaan kebutuhan tenaga kerja dari perusahaan mitra rekanan (*outsource clients*), pemantauan kuota penempatan, serta paket penyerahan berkas CV kandidat yang telah dinyatakan lolos seleksi HRD.
+### 3.5 Modul 5: Master Mitra Rekanan & Ekspor Rekap Excel Per Mitra
+Modul ini merupakan pusat kendali untuk mengelola permintaan kebutuhan tenaga kerja dari perusahaan mitra rekanan (*outsource clients*), pemantauan kuota penempatan, serta ekspor daftar kandidat `Lolos Seleksi HRD` per posisi/mitra dalam format Excel (`.xlsx`).
 
-Akses modul ini melalui URL `http://localhost:3000/mitra` atau klik menu **Master Mitra & Kirim CV** pada bilah navigasi.
+Akses modul ini melalui URL `http://localhost:3000/mitra` atau klik menu **Master Mitra** pada bilah navigasi.
 
-#### A. Mengelola Permintaan Mitra Aktif (Sub-Tab "Permintaan Mitra Aktif")
+#### A. Mengelola Permintaan Mitra Aktif
 1. **Memantau Indikator Kuota Mitra**:
    - Perhatikan 4 kartu mini metrik di bagian atas: *Total Permintaan Posisi*, *Target Kuota Mitra*, *Kandidat Lolos Seleksi*, dan *Rasio Pemenuhan Kuota (%)*.
 2. **Menambahkan Permintaan Mitra Baru (Create)**:
-   - Klik tombol biru **+ Tambah Permintaan Mitra** di pojok kanan atas.
-   - Jendela formulir modal akan terbuka. Lengkapi data berikut:
-     * **Posisi Jabatan / Kebutuhan**: Contoh `Administrasi Support`, `Technical Support`, `Security Pria`.
-     * **Nama Perusahaan Mitra**: Contoh `PT Telkom Akses`, `PT Indonusa Telemedia`.
-     * **Kota Penempatan**: Contoh `Semarang`, `Boyolali`.
-     * **Target Kuota (Orang)**: Jumlah kebutuhan tenaga kerja (contoh: 15).
-     * **Pendidikan Minimal**: Pilih dari opsi `SMA/SMK`, `D3`, `S1`, atau `S2`.
-     * **Usia Maksimal (Tahun)**: Batas usia calon pelamar (contoh: 27).
-     * **Status Lowongan**: Pilih `Dibuka` (Aktif) atau `Ditutup`.
-   - Klik tombol **Simpan Data**. Data akan langsung tersimpan ke basis data MySQL dan tabel terbarui secara *real-time*.
+   - Klik tombol biru **+ Tambah Permintaan Mitra** di pojok kanan atas dan lengkapi data lowongan (Posisi Jabatan, Perusahaan Mitra, Kota Penempatan, Target Kuota, Pendidikan Minimal, Usia Maksimal, Status), lalu klik **Simpan Data**.
 3. **Mencari & Menyaring Data Lowongan**:
-   - Ketik kata kunci pada kotak pencarian untuk menyaring posisi atau nama mitra.
-   - Gunakan *dropdown* status untuk melihat lowongan `Dibuka`, `Ditutup`, atau `Arsip`.
-4. **Mengubah Data Permintaan Mitra (Update)**:
-   - Pada baris lowongan yang ingin diubah, klik tombol ikon pensil (**Edit**).
-   - Perbarui informasi lowongan pada formulir modal, lalu klik **Simpan Data**.
-5. **Mengubah Status Cepat (Toggle Status)**:
-   - Klik langsung pada lencana status (misalnya lencana hijau `Dibuka`). Sistem akan langsung mengubah status menjadi `Ditutup` tanpa perlu membuka formulir modal.
-6. **Menghapus Permintaan Mitra (Delete)**:
-   - Klik tombol ikon tong sampah (**Hapus**) pada baris lowongan.
-   - Dialog konfirmasi aman akan muncul. Jika lowongan memiliki kandidat terkait, sistem akan memberikan peringatan integritas data sebelum penghapusan diproses.
-
-#### B. Menyerahkan Berkas CV Kandidat Terpilih (Sub-Tab "Kirim CV ke Mitra")
-1. Klik tombol sub-tab **Kirim CV ke Mitra**.
-2. Halaman menampilkan **Tabel Daftar Kandidat Terpilih Siap Penyerahan** (`#thirdparty-tbody`) yang menyajikan:
-   - **Kandidat**: Avatar inisial, nama lengkap (klik untuk pratinjau detail CV), domisili dan usia.
-   - **Posisi & Mitra Rekanan**: Lowongan jabatan dan korporasi mitra penempatan.
-   - **Pendidikan**: Tingkat pendidikan dan nama universitas/sekolah.
-   - **Pengalaman Kerja**: Pengalaman terakhir terverifikasi Glints atau status *Fresh Graduate*.
-   - **Sertifikasi**: Lisensi kompetensi resmi BNSP/sertifikat keahlian.
-   - **Status HRD**: Keputusan kelulusan wawancara dan catatan evaluasi recruiter.
-   - **Aksi Penyerahan**: Tombol **Lihat CV** dan **Kirim ke Mitra**.
-3. **Mengunduh Bundel CV Massal (ZIP)**:
-   - Klik tombol merah **Unduh Bundel CV (ZIP)** pada bilah atas halaman.
-   - Sistem mengemas seluruh berkas CV kandidat yang lolos seleksi HRD ke dalam 1 file arsip ZIP siap kirim.
-4. **Menyerahkan Berkas Per Kandidat**:
-   - Klik tombol **Lihat CV** untuk membuka dossier eksekutif pelamar.
-   - Klik tombol **Kirim ke Mitra** untuk mencatat status penyerahan resmi berkas ke perusahaan mitra rekanan.
+   - Gunakan kotak pencarian posisi/mitra dan *dropdown* filter status (`Semua`, `Dibuka`, `Ditutup`, `Arsip`).
+4. **Mengubah, Toggle Status, & Menghapus Permintaan Mitra**:
+   - Klik tombol ikon pensil (**Edit**), klik langsung kapsul status (`Dibuka` <-> `Ditutup`), atau klik ikon tong sampah (**Hapus**) pada baris lowongan.
+5. **Ekspor Excel (`.xlsx`) Per Mitra / Posisi**:
+   - Klik tombol **Ekspor Excel** pada baris posisi lowongan yang diinginkan untuk mengunduh berkas `.xlsx` berisi kandidat berstatus `Lolos Seleksi HRD` khusus posisi & mitra tersebut (`Rekap_Lolos_[Mitra]_[Posisi]_[Tanggal].xlsx`).
 
 ---
 

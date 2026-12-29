@@ -2,13 +2,11 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
-// Ensure destination directories exist
 const excelDir = path.resolve(__dirname, '../../uploads/excels');
 const cvDir = path.resolve(__dirname, '../../uploads/cv');
 if (!fs.existsSync(excelDir)) fs.mkdirSync(excelDir, { recursive: true });
 if (!fs.existsSync(cvDir)) fs.mkdirSync(cvDir, { recursive: true });
 
-// Storage for Glints Excel files
 const excelStorage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, excelDir);
@@ -20,7 +18,6 @@ const excelStorage = multer.diskStorage({
   }
 });
 
-// Filter for Excel / CSV files
 const excelFileFilter = (req, file, cb) => {
   const allowed = ['.xlsx', '.xls', '.csv'];
   const ext = path.extname(file.originalname).toLowerCase();
@@ -33,7 +30,7 @@ const excelFileFilter = (req, file, cb) => {
 
 const uploadExcel = multer({
   storage: excelStorage,
-  limits: { fileSize: 15 * 1024 * 1024 }, // 15MB
+  limits: { fileSize: 15 * 1024 * 1024 },
   fileFilter: excelFileFilter
 });
 

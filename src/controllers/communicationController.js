@@ -1,15 +1,6 @@
 const { Candidate } = require('../models');
 const { generateWaUrl } = require('../services/waService');
 
-/**
- * COMMUNICATION CONTROLLER (WhatsApp Gateway)
- * Manages WhatsApp direct invitation links and candidate response updates.
- */
-
-/**
- * GET /api/v1/communication/wa-link/:id
- * Generate WhatsApp invitation URL for candidate
- */
 async function getCandidateWaLink(req, res) {
   try {
     const { id } = req.params;
@@ -35,10 +26,6 @@ async function getCandidateWaLink(req, res) {
   }
 }
 
-/**
- * PUT /api/v1/communication/interview-status/:id
- * Update candidate interview response status
- */
 async function updateInterviewStatus(req, res) {
   try {
     const { id } = req.params;
@@ -70,10 +57,6 @@ async function updateInterviewStatus(req, res) {
   }
 }
 
-/**
- * PUT /api/v1/candidates/bulk/interview-schedule
- * Bulk update interview schedule for multiple or all qualified candidates
- */
 async function bulkUpdateInterviewSchedule(req, res) {
   try {
     const { candidateIds, interviewSchedule, statusInterview, schedules } = req.body;

@@ -24,6 +24,8 @@
 | **ADR-008** | Pemilihan Node.js (Express.js) sebagai Backend API & Kontainerisasi Docker | 31 Okt 2026 | **Diterima** | Backend & DevOps |
 | **ADR-009** | Dekomposisi Modular Komponen Frontend (Component-Based View Architecture) | 31 Okt 2026 | **Diterima** | Frontend Architecture |
 | **ADR-010** | Penerapan Arsitektur MVC Murni & Pembentukan Lapisan Model Mandiri (`src/models/`) | 31 Okt 2026 | **Diterima** | Software Design Pattern |
+| **ADR-011** | Penghapusan Screening Otomatis & Bundel ZIP; Beralih ke `Belum Disortir` + Ekspor Excel Per Mitra | 12 Des 2026 | **Diterima** | Business Logic & Reporting |
+| **ADR-012** | Penerapan Aturan Rekayasa `pstack` (`.agents/rules/pstack.md`), Penghapusan Kode Mati & Komentar Slop | 30 Des 2026 | **Diterima** | Code Quality & Engineering |
 
 ---
 
@@ -126,12 +128,12 @@
 * **Konteks**:  
   Menentukan arsitektur teknologi backend, peran berkas prototipe antarmuka `index.html`, serta standar deployment dan otomasi integrasi perangkat lunak pada sistem KAM Recruit.
 * **Keputusan yang Diambil**:  
-  1. **Backend REST API**: Menggunakan **Node.js (LTS v20) dengan Express.js** sebagai server aplikasi utama. Memanfaatkan paket `multer` (penanganan unggah tunggal maupun multi-file hingga 20 berkas CSV/XLSX), `exceljs` (parser multi-format Glints: 17 kolom standar ekspor per posisi/gabungan serta kompatibilitas template 28 kolom), `archiver` (streaming bundel ZIP CV mitra), dan `mysql2` (transaksi ACID pool).
+  1. **Backend REST API**: Menggunakan **Node.js (LTS v20) dengan Express.js** sebagai server aplikasi utama. Memanfaatkan paket `multer` (penanganan unggah tunggal maupun multi-file hingga 20 berkas CSV/XLSX), `exceljs` (parser multi-format Glints: 18 kolom standar ekspor per posisi/gabungan, kompatibilitas 28 kolom, serta generator ekspor `.xlsx`), `crypto` (`scrypt` + JWT HS256), dan `mysql2` (transaksi ACID pool). *(Catatan: dependensi `archiver` dihapus pada ADR-011/ADR-012).*
   2. **Peran File `index.html`**: Ditetapkan secara formal bahwa `index.html` **bukan aplikasi mandiri tanpa backend**, melainkan bertindak sebagai **Acuan Referensi Desain Interaktif UI/UX (*Living UI/UX Design Reference*)** berstandar Apple HIG. Pada fase produksi Express.js, antarmuka ini disajikan secara statis (`express.static('public')`) dan mengonsumsi REST API backend menggunakan `fetch()`.
   3. **Kontainerisasi & CI/CD**: Mengadopsi arsitektur kontainer **Docker & Docker Compose** (multi-stage build) serta pipeline **GitHub Actions** untuk otomasi linting, unit testing (Jest/Supertest), vulnerability scanning (Trivy), dan deployment tanpa henti (*zero-downtime rolling deployment*) dengan verifikasi health check otomatis.
 * **Konsekuensi & Manfaat**:
   - **Efisiensi Pengembangan**: Arsitektur Full-Stack JavaScript menyederhanakan siklus pengembangan dan menghilangkan kerumitan beralih bahasa antara frontend dan backend.
-  - **Performa & Reliabilitas**: Parsing data Glints dan pembentukan file ZIP dilakukan secara streaming tanpa membebani memori server.
+  - **Performa & Reliabilitas**: Parsing data Glints dan pembentukan berkas rekap Excel dilakukan secara langsung tanpa membebani struktur database.
   - **Konsistensi Lingkungan**: Docker menjamin aplikasi berjalan identik di lingkungan pengembang lokal dan server produksi PT KAM.
 
 ---
@@ -165,3 +167,27 @@
   - **Kerapian Kode**: Ukuran berkas controller berkurang drastis (contoh: applicantController.js turun dari 387 baris menjadi 175 baris yang bersih dan deklaratif).
   - **Kemudahan Pengujian**: Logika manipulasi data dapat diuji secara independen tanpa keterikatan erat pada siklus request/response HTTP.
   - **Kesesuaian Standar Akademik**: Memenuhi ekspektasi dosen penguji Kerja Praktik terhadap implementasi arsitektur MVC yang bersih dan profesional.
+
+---
+
+### ADR-011: Penghapusan Screening Otomatis saat Impor & Bundel ZIP; Beralih ke Status Awal `Belum Disortir` & Ekspor Excel Per Mitra
+* **Konteks**:  
+  Penyortiran otomatis berbasis usia/domisili saat impor berisiko langsung menggugurkan kandidat sebelum ditinjau HRD, sementara fitur Unduh Bundel CV (ZIP) kurang relevan karena berkas CSV Glints tidak menyertakan file PDF fisik CV pelamar — kebutuhan riil tim HRD adalah rekapitulasi rapi per mitra dalam format Excel (`.xlsx`). Selain itu, peran RBAC disederhanakan menjadi 2 peran aktif (`Staf HRD` untuk operasional rekrutmen dan `Pimpinan` untuk monitoring & manajemen pengguna).
+* **Keputusan yang Diambil**:  
+  1. Seluruh pelamar hasil impor multi-CSV (`POST /api/v1/applicants/import`) masuk dengan status default **`Belum Disortir`** untuk ditinjau langsung oleh HRD di Master Data Pelamar.
+  2. Menambahkan penjadwalan serentak 8 slot/hari (sesi `09.00–11.30` dan `14.00–16.00 WIB`) di modul Jadwal & Follow-up.
+  3. Menghapus sub-tab `Kirim CV ke Mitra` & bundel ZIP; menggantinya dengan tombol **Ekspor Excel** (`.xlsx`) per baris posisi di Master Mitra (`GET /api/v1/recapitulation/export-excel?vacancy_id=...`).
+* **Konsekuensi & Manfaat**:
+  - Tidak ada kandidat terlewat penyaringan otomatis, dan mitra menerima laporan `.xlsx` khusus kandidat `Lolos Seleksi HRD` sesuai kebutuhan nyata HRD PT KAM.
+
+---
+
+### ADR-012: Penerapan Aturan Rekayasa `pstack` (`.agents/rules/pstack.md`), Penghapusan Kode Mati & Komentar Slop
+* **Konteks**:  
+  Setelah beberapa iterasi perubahan kebutuhan, kode sumber `kam-recruit` menyisakan dependensi tak terpakai (`archiver`), modul mati (`src/services/screeningEngine.js`), sisa flag UI `diserahkan`, serta 362 baris komentar naratif bergaya generik AI.
+* **Keputusan yang Diambil**:  
+  1. Memasang aturan aktif [`.agents/rules/pstack.md`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/.agents/rules/pstack.md) (*Laziness Protocol*, *Comment Sicko*, *Subtract Before You Add*, *Boundary Discipline*, *Prove It Works*) merujuk [`agents.md`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/agents.md).
+  2. Menghapus dependensi `archiver`, `src/services/screeningEngine.js`, `tests/screeningEngine.test.js`, `Candidate.markSubmittedToPartner`, dan state `diserahkan`.
+  3. Membersihkan komentar AI-slop sehingga tersisa 13 komentar bernilai keputusan bisnis/ADR/kontrak.
+* **Konsekuensi & Manfaat**:
+  - Kode jauh lebih ringkas, bebas dependensi mati (-54 paket npm), dan seluruh **9 suite / 32 tes Jest** terverifikasi `PASS` terhadap MySQL 8.0.

@@ -1,6 +1,3 @@
-/**
- * KAM RECRUIT - Core Application State & Navigation Router
- */
 let candidates = [];
 let vacancies = [];
 let currentUser = null;
@@ -29,7 +26,6 @@ function setStoredToken(token) {
   }
 }
 
-// Wrap native fetch so all /api/v1/* calls carry Bearer token + same-origin cookies
 const _origFetch = window.fetch.bind(window);
 window.fetch = async function (input, init = {}) {
   const url = typeof input === 'string' ? input : (input && input.url) || '';
@@ -52,7 +48,6 @@ window.fetch = async function (input, init = {}) {
   return response;
 };
 
-// URL Routing Mapping (HTML5 PushState SPA Router)
 const tabToRouteMap = {
   dashboard: '/dashboard',
   pelamar: '/pelamar',
@@ -80,9 +75,10 @@ function getTabFromCurrentPath() {
   return routeToTabMap[path] || 'dashboard';
 }
 
-// Tab Switcher Router (Apple HIG Seamless Segmented Control)
 function switchTab(tabId, updateHistory = true) {
-  if (currentUser && currentUser.role !== 'Staf HRD' && !['dashboard', 'rekapitulasi'].includes(tabId)) {
+  if (currentUser && currentUser.role === 'Pimpinan' && !['dashboard', 'rekapitulasi', 'pengguna'].includes(tabId)) {
+    tabId = 'dashboard';
+  } else if (currentUser && currentUser.role === 'Staf HRD' && tabId === 'pengguna') {
     tabId = 'dashboard';
   }
   const nav = document.getElementById('sidebar-nav');
@@ -139,7 +135,6 @@ function switchTab(tabId, updateHistory = true) {
   if (tabId === 'rekapitulasi' && typeof setRekapPhase === 'function') setRekapPhase('tahap1');
   if (tabId === 'penyerahan') {
     if (typeof renderMitraVacanciesTable === 'function') renderMitraVacanciesTable();
-    if (typeof renderThirdPartyGrid === 'function') renderThirdPartyGrid();
   }
   if (tabId === 'pengguna' && typeof fetchUsers === 'function') {
     fetchUsers();
@@ -188,17 +183,11 @@ function closeModal(modalId) {
   if (modal) modal.classList.add('hidden');
 }
 
-/**
- * Setup non-strict modal dismiss behavior:
- * Closes modal when clicking anywhere on the backdrop outside the modal dialog,
- * or when the user presses the Escape key.
- */
 let modalBackdropInitialized = false;
 function setupModalBackdropDismiss() {
   if (modalBackdropInitialized) return;
   modalBackdropInitialized = true;
 
-  // Delegate click on any modal backdrop
   document.addEventListener('click', (e) => {
     const el = e.target;
     if (el && el.id && el.id.startsWith('modal-') && el.classList.contains('fixed') && !el.classList.contains('hidden')) {
@@ -206,7 +195,6 @@ function setupModalBackdropDismiss() {
     }
   });
 
-  // Support closing open modal with Escape key
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       const openModals = document.querySelectorAll('.fixed.inset-0[id^="modal-"]:not(.hidden)');
@@ -246,9 +234,6 @@ function resetSimulationData() {
   setTimeout(() => location.reload(), 800);
 }
 
-/**
- * Shared Reusable Pagination Component & Configuration
- */
 const DEFAULT_PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
 const pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS;
 window.DEFAULT_PAGE_SIZE_OPTIONS = DEFAULT_PAGE_SIZE_OPTIONS;
@@ -277,7 +262,6 @@ function renderPaginationBar({
   const startItem = (validPage - 1) * pageSize + 1;
   const endItem = Math.min(validPage * pageSize, totalItems);
 
-  // Generate numbered buttons (up to 5 buttons centered on validPage)
   let pageButtonsHtml = '';
   const maxButtons = 5;
   let startPage = Math.max(1, validPage - Math.floor(maxButtons / 2));
@@ -369,8 +353,12 @@ function applyRoleUi(user) {
   }
 
   const isHrd = user.role === 'Staf HRD';
+  const isPimpinan = user.role === 'Pimpinan';
   document.querySelectorAll('[data-role-hrd="true"]').forEach(el => {
     el.classList.toggle('hidden', !isHrd);
+  });
+  document.querySelectorAll('[data-role-pimpinan="true"]').forEach(el => {
+    el.classList.toggle('hidden', !isPimpinan);
   });
 }
 
@@ -456,7 +444,6 @@ async function submitLoginForm(e) {
     applyRoleUi(currentUser);
     hideAuthScreen();
     await initDynamicApp();
-    showToast(`Selamat datang, ${currentUser.full_name}`);
   } catch (err) {
     if (errBox) {
       errBox.textContent = err.message;
@@ -539,7 +526,6 @@ async function initDynamicApp() {
       await loadMonthlyRecruitmentChart();
     }
 
-    // Determine initial route from URL bar
     const initialTab = getTabFromCurrentPath();
     switchTab(initialTab, false);
   } catch (err) {

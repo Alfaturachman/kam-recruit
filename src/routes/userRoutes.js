@@ -3,7 +3,7 @@ const router = express.Router();
 const { listUsers, createUser, updateUser, deleteUser } = require('../controllers/userController');
 const { requireAuth, requireRole } = require('../middlewares/auth');
 
-router.use(requireAuth, requireRole('Staf HRD'));
+router.use(requireAuth, requireRole('Pimpinan'));
 
 router.get('/', listUsers);
 router.post('/', createUser);

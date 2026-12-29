@@ -1,9 +1,6 @@
 const fs = require('fs');
 const path = require('path');
 
-/**
- * Assembles modular HTML components into the unified public/index.html document
- */
 function assembleIndexHtml() {
   const publicDir = path.join(__dirname, '../../public');
   const templatePath = path.join(publicDir, 'index.template.html');
@@ -15,7 +12,6 @@ function assembleIndexHtml() {
 
   let template = fs.readFileSync(templatePath, 'utf8');
 
-  // Replace each component include directive: <!-- @include 'components/...' -->
   template = template.replace(/<!--\s*@include\s*['"]([^'"]+)['"]\s*-->/g, (match, relPath) => {
     const componentPath = path.join(publicDir, relPath);
     if (fs.existsSync(componentPath)) {
@@ -25,7 +21,6 @@ function assembleIndexHtml() {
     return `<!-- Component not found: ${relPath} -->`;
   });
 
-  // Write assembled output to public/index.html so static file serving is always synchronized
   const outputPath = path.join(publicDir, 'index.html');
   fs.writeFileSync(outputPath, template, 'utf8');
 

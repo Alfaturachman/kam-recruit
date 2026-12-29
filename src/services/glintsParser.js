@@ -1,9 +1,6 @@
 const crypto = require('crypto');
 const ExcelJS = require('exceljs');
 
-/**
- * Clean cell value to plain string or null
- */
 function cleanCellValue(val) {
   if (val === null || val === undefined) return null;
   if (typeof val === 'object') {
@@ -34,9 +31,6 @@ function normalizeGender(raw) {
   return null;
 }
 
-/**
- * Parse Glints entry formatted like "Title at Institution, Agu 2020 - Jul 2024"
- */
 const MONTH_NUM_MAP = {
   jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5,
   jun: 6, jul: 7, agu: 8, aug: 8, sep: 9,
@@ -116,15 +110,36 @@ function normalizeExperienceDuration(raw) {
   return str;
 }
 
-function parseStandardGlintsRow(getVal) {
+function parseStandardGlintsRow(getVal, rowNumber, rowErrors) {
+  const appliedPosition = getVal('job title');
   const firstName = getVal('first name');
   const lastName = getVal('last name');
   const fullName = [firstName, lastName].filter(Boolean).join(' ').trim() || null;
   const email = getVal('email');
+  const phoneRaw = getVal('phone');
 
-  if (!fullName && !email) return null;
+  // Skip completely empty trailing rows
+  if (!appliedPosition && !fullName && !email && !phoneRaw) return null;
 
-  const appliedPosition = getVal('job title');
+  const missingOrInvalid = [];
+  if (!fullName) {
+    missingOrInvalid.push('nama pelamar wajib diisi');
+  }
+  const phoneDigits = String(phoneRaw || '').replace(/\D/g, '');
+  if (!phoneRaw || phoneDigits.length < 10 || phoneDigits.length > 15) {
+    missingOrInvalid.push(`nomor telepon '${phoneRaw || '-'}' tidak valid (harus 10-15 digit angka)`);
+  }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    missingOrInvalid.push(`format email '${email || '-'}' tidak valid`);
+  }
+
+  if (missingOrInvalid.length > 0) {
+    if (Array.isArray(rowErrors)) {
+      rowErrors.push(`Baris ${rowNumber}: ${missingOrInvalid.join('; ')}`);
+    }
+    return null;
+  }
+
   const locationDetail = getVal('city');
   const domicileCity = locationDetail ? locationDetail.split(',')[0].trim() : 'Semarang';
 
@@ -303,13 +318,7 @@ function parseLegacyDummyRow(row) {
   };
 }
 
-/**
- * Parse Glints applicant export (.csv or .xlsx).
- * Supports both the standard 17-column Glints export (glints_all_posisi.csv / glints_per_posisi/)
- * and the legacy 28-column dummy template.
- * @param {string} filePath - Absolute or relative path to .xlsx / .csv
- * @returns {Promise<Array<Object>>}
- */
+// Supports both current Glints CSV/XLSX exports and the legacy 28-column template.
 async function parseGlintsExcel(filePath) {
   const workbook = new ExcelJS.Workbook();
   const ext = filePath.split('.').pop().toLowerCase();
@@ -332,7 +341,16 @@ async function parseGlintsExcel(filePath) {
   });
 
   const isStandardExport = Boolean(headerMap['job title'] && headerMap['first name']);
+  const isLegacyExport = Boolean(headerMap['glints applicant id'] && headerMap['nama lengkap']);
+
+  if (!isStandardExport && !isLegacyExport) {
+    const err = new Error('Format berkas tidak valid: kolom wajib Glints (Job Title dan First Name) tidak ditemukan pada baris header.');
+    err.statusCode = 400;
+    throw err;
+  }
+
   const candidates = [];
+  const rowErrors = [];
 
   worksheet.eachRow((row, rowNumber) => {
     if (rowNumber === 1) return;
@@ -341,13 +359,21 @@ async function parseGlintsExcel(filePath) {
       ? parseStandardGlintsRow((colName) => {
           const colIdx = headerMap[colName];
           return colIdx ? cleanCellValue(row.getCell(colIdx).value) : null;
-        })
+        }, rowNumber, rowErrors)
       : parseLegacyDummyRow(row);
 
     if (candidateData) {
       candidates.push(candidateData);
     }
   });
+
+  if (rowErrors.length > 0) {
+    const preview = rowErrors.slice(0, 3).join(' | ');
+    const more = rowErrors.length > 3 ? ` (+${rowErrors.length - 3} baris lainnya)` : '';
+    const err = new Error(`Validasi data pelamar gagal pada ${preview}${more}.`);
+    err.statusCode = 400;
+    throw err;
+  }
 
   return candidates;
 }

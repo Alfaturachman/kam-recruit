@@ -65,7 +65,7 @@ async function createUser(req, res) {
       full_name: cleanName,
       email: email ? email.trim() : null,
       role: userRole,
-      position_title: position_title ? position_title.trim() : (userRole === 'Pimpinan' ? 'Pimpinan PT KAM' : 'HRD Recruitment')
+      position_title: position_title ? position_title.trim() : ''
     });
 
     return res.status(201).json({

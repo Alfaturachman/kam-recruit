@@ -1,7 +1,3 @@
-/**
- * KAM RECRUIT - Master Data Pelamar Module
- */
-
 let pelamarCurrentPage = 1;
 let pelamarPageSize = 10;
 let currentPelamarList = [];
@@ -29,7 +25,6 @@ async function fetchApplicants() {
         jadwalInterview: d.interview_schedule || '-',
         skorWawancara: d.status_hrd === 'Lolos Seleksi HRD' ? 85 : 0,
         statusHRD: d.status_hrd,
-        diserahkan: d.submitted_to_partner_at || null,
         catatan: d.notes || '-',
         ringkasan: d.about_me || 'Profil pendaftar terverifikasi Glints.',
         pengalaman: (d.pengalaman && d.pengalaman.length > 0) ? d.pengalaman : (d.total_experience_label ? [{ posisi: 'Riwayat Kerja Terdata', perusahaan: 'Instansi Terdahulu', periode: d.total_experience_label, lokasi: d.domicile_city, tugas: [d.about_me || 'Pengalaman operasional.'] }] : []),
@@ -40,14 +35,12 @@ async function fetchApplicants() {
       persistCandidates();
       renderCandidateTable();
       renderInterviewCards();
-      renderThirdPartyGrid();
     }
   } catch (e) {
     console.warn('Menggunakan fallback data lokal:', e);
     loadPersistedCandidates();
     renderCandidateTable();
     renderInterviewCards();
-    renderThirdPartyGrid();
   }
 }
 
@@ -82,14 +75,12 @@ function renderCandidateTable(filteredList = null) {
     return;
   }
 
-  // Calculate pagination slice
   const totalPages = Math.max(1, Math.ceil(list.length / pelamarPageSize));
   if (pelamarCurrentPage > totalPages) pelamarCurrentPage = totalPages;
   const startIndex = (pelamarCurrentPage - 1) * pelamarPageSize;
   const pageItems = list.slice(startIndex, startIndex + pelamarPageSize);
 
   pageItems.forEach(c => {
-    // Pengalaman Kerja Quick Previews
     let expTitle = 'Fresh Graduate';
     let expSub = 'Belum memiliki riwayat kerja';
 
@@ -164,7 +155,6 @@ function renderCandidateTable(filteredList = null) {
     tbody.appendChild(tr);
   });
 
-  // Render Pagination Bar
   if (typeof renderPaginationBar === 'function') {
     renderPaginationBar({
       containerId: 'pelamar-pagination',
@@ -189,7 +179,6 @@ function changePelamarPageSize(size) {
   renderCandidateTable(currentPelamarList);
 }
 
-// Filter Candidate Table
 function filterCandidateTable() {
   const q = (document.getElementById('search-candidate')?.value || '').trim().toLowerCase();
   const pos = (document.getElementById('filter-posisi')?.value || 'ALL').toUpperCase();
@@ -344,7 +333,6 @@ async function executeConfirmedSortirAction() {
     console.warn('Fallback local sortir update:', err);
   }
 
-  // Fallback local update
   targetIds.forEach(id => {
     const cand = (candidates || []).find(c => c.id == id);
     if (cand) {
@@ -360,7 +348,6 @@ async function executeConfirmedSortirAction() {
   persistCandidates();
   renderCandidateTable();
   renderInterviewCards();
-  if (typeof renderThirdPartyGrid === 'function') renderThirdPartyGrid();
 
   const msg = isApprove
     ? (targetIds.length === 1 ? 'Kandidat berhasil ditandai Lolos Sortir (Siap Interview).' : `${targetIds.length} kandidat berhasil ditandai Lolos Sortir.`)

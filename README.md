@@ -4,7 +4,7 @@
 
 ---
 
-Aplikasi terpadu pengelolaan seleksi pelamar alihdaya (*outsourcing*) PT Kinarya Alihdaya Mandiri yang mengintegrasikan ingesti data pelamar dari portal Glints, penyaringan kualifikasi administratif otomatis, modul komunikasi WhatsApp formal non-emoji, evaluasi wawancara HRD kualitatif (*Lolos / Tidak Lolos*), master data permintaan mitra rekanan (*Job Vacancies CRUD*), grafik analitik bulanan dinamis MySQL, dan pembuatan bundel arsip ZIP dokumen CV untuk diserahkan kepada perusahaan mitra pihak ketiga.
+Aplikasi terpadu pengelolaan seleksi pelamar alihdaya (*outsourcing*) PT Kinarya Alihdaya Mandiri yang mengintegrasikan penyatuan multi-file CSV pelamar dari portal Glints ke satu master data (`Belum Disortir`), penyaringan manual oleh HRD, penjadwalan serentak 8 slot/hari dan komunikasi WhatsApp formal non-emoji, evaluasi wawancara HRD kualitatif (*Lolos Seleksi HRD / Tidak Lolos*), master data permintaan mitra rekanan (*Job Vacancies CRUD*), grafik analitik bulanan dinamis MySQL, kontrol akses RBAC (`Staf HRD` & `Pimpinan`), serta ekspor rekapitulasi Excel (`.xlsx`) per mitra dan dua tahap.
 
 ---
 
@@ -13,9 +13,8 @@ Aplikasi terpadu pengelolaan seleksi pelamar alihdaya (*outsourcing*) PT Kinarya
 * **Runtime & Framework**: Node.js (LTS v20+) & Express.js
 * **Basis Data**: MySQL 8.0 (Engine InnoDB dengan Transaksi ACID)
 * **Pustaka Backend**:
-  * `exceljs`: Parser multi-format berkas ekspor Glints (format standar 17 kolom `.csv` per posisi / gabungan `glints_all_posisi.csv` serta kompatibilitas template 28 kolom)
-  * `archiver`: Streaming pembuat berkas bundel `.zip` CV kandidat mitra
-  * `multer`: Penanganan unggahan satu maupun banyak berkas sekaligus (*multi-file CSV/XLSX upload*) dan CV PDF
+  * `exceljs`: Parser multi-format berkas ekspor Glints (18 kolom `.csv` per posisi / gabungan `glints_all_posisi.csv` serta kompatibilitas template 28 kolom) dan generator berkas Excel `.xlsx` rekapitulasi
+  * `multer`: Penanganan unggahan satu maupun banyak berkas sekaligus (*multi-file CSV/XLSX upload*)
   * `mysql2`: Pool koneksi dan transaksi basis data
   * `cors` & `helmet`: Pengamanan header HTTP dan kontrol domain
 * **Frontend Architecture**:
@@ -39,7 +38,8 @@ Sistem mengadopsi perutean *Dedicated URL Routing* yang memungkinkan setiap modu
 | `http://localhost:3000/pelamar` | Data Pelamar | Master Data Pelamar, sortir administratif otomatis, dan dossier CV |
 | `http://localhost:3000/interview` | Jadwal & Follow-up | Pelacakan konfirmasi wawancara & integrasi template WhatsApp resmi |
 | `http://localhost:3000/rekapitulasi` | Rekapitulasi Dua Tahap | Matriks rekapitulasi kelulusan Tahap I & Tahap II serta ekspor CSV |
-| `http://localhost:3000/mitra` | Master Mitra & Kirim CV | CRUD permintaan mitra aktif & penyerahan berkas CV kandidat lolos HRD |
+| `http://localhost:3000/mitra` | Master Mitra & Lowongan | CRUD permintaan mitra aktif & ekspor Excel (.xlsx) kandidat lolos HRD per posisi |
+| `http://localhost:3000/pengguna` | Manajemen Pengguna | Pengelolaan akun `Staf HRD` & `Pimpinan` khusus peran Pimpinan |
 
 ---
 
@@ -52,7 +52,7 @@ Sistem mengadopsi perutean *Dedicated URL Routing* yang memungkinkan setiap modu
 2. **Master Data Pelamar Terpusat (Penyatuan Multi-File CSV & Sortir Tahap I)**:
    * Penyatuan 1 atau beberapa berkas ekspor Glints `.csv`/`.xlsx` yang terpisah per posisi (*multi-file upload*) ke dalam satu basis data terpusat.
    * Pencocokan otomatis kolom `Job Title` terhadap 8 posisi lowongan aktif (`Administrasi Support`, `Technical Support`, `Sales Marketing`, `Team Leader Sales`, `Customer Engineer`, `Operator Mekanik`, `Security Pria`, `Security Wanita`).
-   * Evaluasi kesesuaian kualifikasi administratif otomatis (usia, jenjang pendidikan tersinkronisasi, dan domisili) serta pratinjau dossier CV eksekutif siap cetak A4.
+   * Seluruh pelamar masuk dengan status default `Belum Disortir` untuk ditinjau & disaring manual oleh HRD tanpa kehilangan kandidat, dilengkapi pratinjau dossier CV di modal.
 
 3. **Jadwal & Komunikasi WhatsApp Formal**:
    * Pemantauan status kehadiran wawancara: *Bersedia Hadir*, *Menolak*, atau *Reschedule*.
@@ -62,14 +62,13 @@ Sistem mengadopsi perutean *Dedicated URL Routing* yang memungkinkan setiap modu
    * Sinkronisasi status seleksi administratif (Tahap I) dan wawancara HRD (Tahap II) dalam satu sumber kebenaran data (*Single Source of Truth*).
    * Fitur ekspor laporan hasil seleksi ke format spreadsheet CSV.
 
-5. **Master Mitra Rekanan & Penyerahan Berkas CV**:
-   * **Sub-modul Permintaan Mitra (CRUD Penuh)**:
+5. **Master Mitra Rekanan & Ekspor Rekap Per Posisi**:
+   * **Permintaan Mitra Aktif (CRUD Penuh)**:
      * Pengelolaan kuota lowongan posisi dari perusahaan mitra (PT Telkom Akses, Indonusa Telemedia, Logistik Prima, dll.).
      * Operasi Tambah, Edit, Ubah Status Cepat (Dibuka / Ditutup / Arsip), dan Hapus dengan proteksi relasi pelamar.
      * 4 Mini KPI Cards pemantauan target kuota dan rasio pemenuhan penempatan.
-   * **Sub-modul Penyerahan Berkas CV**:
-     * Tata letak satu kolom vertikal memanjang ke bawah untuk kenyamanan pemindaian berkas.
-     * Pengemasan otomatis berkas PDF dan lembar penilaian HRD ke dalam bundel arsip `.zip`.
+   * **Ekspor Rekap Excel (.xlsx) Per Mitra & Posisi**:
+     * Tombol `Rekap .xlsx` pada setiap baris tabel Master Mitra untuk mengunduh daftar kandidat yang strictly **Lolos Seleksi HRD** sesuai mitra dan posisi tersebut, siap dikirim manual kepada mitra.
 
 ---
 
@@ -83,12 +82,13 @@ kam-recruit/
 │   ├── config/
 │   │   └── database.js          # Pool koneksi MySQL 8.0 (mysql2/promise)
 │   ├── controllers/
-│   │   ├── applicantController.js      # Ingesti Glints & Master Data Pelamar
-│   │   ├── communicationController.js  # Generator WA & Konfirmasi Respon
+│   │   ├── applicantController.js      # Ingesti multi-CSV & Master Data Pelamar
+│   │   ├── authController.js           # Login, logout, dan verifikasi sesi JWT
+│   │   ├── communicationController.js  # Jadwal serentak, WA & Konfirmasi Respon
 │   │   ├── dashboardController.js      # Metrik KPI & Agregasi Bulanan Dinamis
-│   │   ├── handoverController.js       # Bundel ZIP CV & Serah Terima Mitra
 │   │   ├── interviewController.js      # Evaluasi Wawancara HRD & Audit Log
-│   │   ├── recapController.js          # Rekapitulasi Tahap I & II (Single DB)
+│   │   ├── recapController.js          # Rekapitulasi Tahap I/II & Ekspor Excel
+│   │   ├── userController.js           # Manajemen Pengguna (khusus Pimpinan)
 │   │   └── vacancyController.js        # RESTful CRUD Permintaan Mitra (Lowongan)
 │   ├── database/
 │   │   ├── schema.sql           # Skema DDL tabel relasional MySQL
@@ -96,46 +96,48 @@ kam-recruit/
 │   ├── middlewares/
 │   │   ├── auth.js              # Verifikasi JWT & pembatasan hak akses peran (RBAC)
 │   │   └── upload.js            # Middleware Multer (Unggah tunggal & multi-file CSV/Excel)
+│   ├── models/                  # Lapisan akses data MySQL (Candidate, Vacancy, Assessment, AuditLog, User)
 │   ├── routes/
 │   │   ├── applicantRoutes.js   # Rute API /api/v1/applicants (impor multi-file & sortir)
 │   │   ├── authRoutes.js        # Rute API /api/v1/auth
 │   │   ├── communicationRoutes.js # Rute API /api/v1/candidates
 │   │   ├── dashboardRoutes.js   # Rute API /api/v1/dashboard
-│   │   ├── handoverRoutes.js    # Rute API /api/v1/handover
 │   │   ├── recapRoutes.js       # Rute API /api/v1/recapitulation
 │   │   ├── userRoutes.js        # Rute API /api/v1/users
 │   │   └── vacancyRoutes.js     # Rute API /api/v1/vacancies (CRUD Lowongan)
 │   ├── services/
-│   │   ├── glintsParser.js      # Parser multi-format Glints (17 kolom standar & 28 kolom legacy)
-│   │   ├── screeningEngine.js   # Mesin sortir administratif otomatis
-│   │   ├── waService.js         # Template pesan WhatsApp formal non-emoji
-│   │   └── zipBundler.js        # Generator arsip ZIP secara streaming
+│   │   ├── authService.js       # Hash scrypt & penandatanganan JWT HS256
+│   │   ├── glintsParser.js      # Parser multi-format Glints (18 kolom & 28 kolom legacy)
+│   │   └── waService.js         # Template pesan WhatsApp formal non-emoji
 │   └── utils/
 │       └── viewAssembler.js     # Compiler modular HTML components ke index.html
 ├── public/
 │   ├── components/              # Komponen Antarmuka Terisolasi
-│   │   ├── header.html          # Top bar, status Glints, jam real-time
-│   │   ├── sidebar.html         # Navigasi utama samping desktop bersih
+│   │   ├── header.html          # Top bar, logo KAM, menu profil/keluar
+│   │   ├── login-overlay.html   # Tampilan autentikasi pengguna berbasis JWT
+│   │   ├── sidebar.html         # Navigasi utama samping desktop berbasis peran RBAC
 │   │   ├── tab-dashboard.html   # Tampilan dashboard & grafik bulanan Jan-Des
-│   │   ├── tab-pelamar.html     # Bank pelamar Glints & sortir kualifikasi
-│   │   ├── tab-interview.html   # Pelacak jadwal wawancara & preview WA
-│   │   ├── tab-rekapitulasi.html# Rekapitulasi dua tahap & ekspor CSV
-│   │   ├── tab-penyerahan.html  # Master mitra CRUD & kartu kandidat vertikal
-│   │   ├── modals.html          # Modal Dossier, Penilaian, Impor, dan Lowongan
+│   │   ├── tab-pelamar.html     # Master data pelamar Glints & sortir manual
+│   │   ├── tab-interview.html   # Jadwal serentak 8 slot/hari & preview WA
+│   │   ├── tab-rekapitulasi.html# Rekapitulasi dua tahap & ekspor Excel
+│   │   ├── tab-penyerahan.html  # Master mitra CRUD & ekspor Excel per posisi
+│   │   ├── tab-pengguna.html    # Manajemen akun pengguna (Pimpinan)
+│   │   ├── modals.html          # Modal Dossier, Penilaian, Impor, Lowongan, Jadwal, Pengguna
 │   │   ├── toast.html           # Komponen notifikasi mengambang
 │   │   └── mobile-nav.html      # Dock bar navigasi melayang khusus layar ponsel
 │   ├── js/                      # Modul Skrip Klien Terisolasi
-│   │   ├── app.js               # Router HTML5, inisialisasi, dan state global
+│   │   ├── app.js               # Router HTML5, interceptor JWT, dan state global
 │   │   ├── dashboard.js         # Pengambil metrik real-time & perender grafik
-│   │   ├── interview.js         # Logika jadwal wawancara & template WhatsApp
+│   │   ├── interview.js         # Logika jadwal serentak & template WhatsApp
 │   │   ├── modals.js            # Penanganan interaksi dialog modal
-│   │   ├── pelamar.js           # Filter dinamis, sortir administratif, & tabel
-│   │   ├── penyerahan.js        # Logika CRUD lowongan mitra & serah terima CV
+│   │   ├── pelamar.js           # Filter dinamis, sortir manual, & tabel pelamar
+│   │   ├── pengguna.js          # Logika manajemen pengguna RBAC
+│   │   ├── penyerahan.js        # Logika CRUD lowongan mitra & ekspor Excel per mitra
 │   │   └── rekapitulasi.js      # Pengalih fase rekapitulasi & ekspor berkas
 │   ├── index.template.html      # Shell layout induk arsitektur komponen
 │   └── index.html               # Berkas antarmuka terkompilasi siap saji
 ├── sample_data/
-│   ├── glints_all_posisi.csv        # Gabungan 80 kandidat Glints lintas 8 posisi (17 kolom)
+│   ├── glints_all_posisi.csv        # Gabungan 80 kandidat Glints lintas 8 posisi (18 kolom)
 │   └── glints_per_posisi/           # 8 berkas CSV terpisah per posisi (10 kandidat/file)
 ├── tests/
 │   ├── applicantApi.test.js
@@ -145,10 +147,10 @@ kam-recruit/
 │   ├── glintsParser.test.js
 │   ├── interviewController.test.js
 │   ├── recapController.test.js
-│   ├── screeningEngine.test.js
 │   ├── server.test.js
-│   ├── waService.test.js
-│   └── zipBundler.test.js
+│   └── waService.test.js
+├── .agents/rules/pstack.md      # Aturan rekayasa pstack aktif untuk agen kode
+├── agents.md                    # Panduan referensi pstack
 ├── docker/
 │   └── nginx/
 │       └── nginx.conf           # Konfigurasi reverse proxy & cache Nginx
@@ -157,7 +159,7 @@ kam-recruit/
 │   └── workflows/
 │       └── ci-cd.yml            # Pipeline CI/CD GitHub Actions
 ├── Dockerfile                   # Multi-stage Docker build (node:20-alpine)
-├── docker-compose.yml           # Orkestrasi kontainer (nginx, app, db, redis)
+├── docker-compose.yml           # Orkestrasi kontainer (nginx, app, db)
 ├── .env.example                 # Template variabel lingkungan
 ├── package.json
 └── README.md
@@ -206,19 +208,19 @@ Setelah menjalankan `node src/database/seed.js`, dua akun bawaan berikut otomati
 
 | Peran (*Role*) | Username | Password | Email | Hak Akses Utama |
 | :--- | :--- | :--- | :--- | :--- |
-| **Staf HRD** | `hrd_kam` | `KamHrd#2026` | `hrd@kam-recruit.local` | Akses penuh operasional rekrutmen (impor CSV Glints, sortir, WA, evaluasi wawancara, rekapitulasi, CRUD mitra & kelola pengguna) |
-| **Pimpinan** | `pimpinan_kam` | `KamPimpinan#2026` | `pimpinan@kam-recruit.local` | Akses pemantauan eksekutif (*read-only* Dashboard & Rekapitulasi) |
+| **Staf HRD** | `hrd_kam` | `KamHrd#2026` | `hrd@kam-recruit.local` | Akses penuh operasional rekrutmen (impor CSV Glints, sortir, WA, evaluasi wawancara, rekapitulasi, CRUD master mitra & ekspor Excel per mitra) |
+| **Pimpinan** | `pimpinan_kam` | `KamPimpinan#2026` | `pimpinan@kam-recruit.local` | Akses pemantauan eksekutif (*read-only* Dashboard & Rekapitulasi) serta manajemen akun pengguna |
 
 ---
 
 ## Pengujian Otomatis (Automated Testing)
 
-Jalankan seluruh suite pengujian otomatis Jest (11 test suites, 30 unit & integration tests):
+Jalankan seluruh suite pengujian otomatis Jest (10 test suites, 35 unit & integration tests):
 ```bash
 npm test
 ```
 
-Seluruh pengujian mencakup verifikasi autentikasi RBAC, kesehatan server, parser 8 berkas CSV terpisah Glints (80 kandidat), impor penggabungan multi-file ke MySQL, logika penyortiran administratif, gateway WhatsApp non-emoji, evaluasi wawancara HRD, bundling ZIP berkas CV, koneksi basis data, dan integritas penyajian antarmuka klien.
+Seluruh pengujian mencakup verifikasi autentikasi RBAC, kesehatan server, parser 8 berkas CSV terpisah Glints (80 kandidat), impor penggabungan multi-file ke MySQL, logika penyortiran administratif, gateway WhatsApp non-emoji, evaluasi wawancara HRD, ekspor rekap Excel (.xlsx) lengkap maupun per mitra/posisi, koneksi basis data, dan integritas penyajian antarmuka klien.
 
 ---
 

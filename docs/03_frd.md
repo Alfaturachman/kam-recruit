@@ -32,19 +32,18 @@ graph TD
         Mitra["Pihak Ketiga (Mitra Korporat)"]
     end
 
-    Glints -->|Unggah Berkas Pendaftaran| Recruiter
-    Pelamar -->|Konfirmasi Kehadiran WA| Recruiter
-    Recruiter -->|Input Nilai & Kelola Status| Manager
-    Manager -->|Validasi & Monitoring| Direktur
-    Manager -->|Kirim Berkas CV Terverifikasi| Mitra
+    Glints -->|Unggah Berkas CSV| HRD["Staf HRD (Retno Dwi Kurniati)"]
+    Pelamar -->|Konfirmasi Kehadiran WA| HRD
+    HRD -->|Seleksi, Jadwal, Evaluasi & Ekspor Excel| Sistem
+    Pimpinan["Pimpinan (Iing Ariesta Sari)"] -->|Monitoring & Manajemen Pengguna| Sistem
+    HRD -->|Kirim Rekapitulasi Excel (.xlsx)| Mitra
 ```
 
 | Kode Aktor | Nama Aktor | Definisi Peran & Hak Akses Fungsional |
 | :--- | :--- | :--- |
-| **ACT-01** | **HRD Recruiter Staff** | Mengimpor berkas dari Glints, menerapkan filter sortir administratif, memicu pesan WhatsApp, memperbarui respons kehadiran, menginput rubrik nilai wawancara HRD, dan mencetak CV. |
-| **ACT-02** | **HRD Manager / Administrator** | Seluruh hak akses ACT-01 ditambah: Menambah kriteria lowongan mitra, menyetujui penyerahan berkas ke mitra (*final handover approval*), mengunduh bundel ZIP, dan mengelola akun pengguna sistem. |
-| **ACT-03** | **Pimpinan PT KAM** | Akses baca (*read-only*) terhadap dashboard analitik eksekutif, rekapitulasi kuota mitra, dan laporan pemenuhan tenaga kerja. |
-| **ACT-04** | **Pihak Ketiga (Mitra User)** | Menerima paket berkas CV kandidat terpilih (PDF) dan lembar rekapitulasi nilai akhir yang diekspor dari sistem. |
+| **ACT-01** | **Staf HRD** (`hrd_kam`) | Mengimpor & menyatukan berkas CSV Glints, meninjau & menyortir pelamar secara manual, mengatur jadwal serentak (8 slot/hari), mengirim template WA, menginput keputusan wawancara HRD, mengelola CRUD Master Mitra, dan mengekspor rekapitulasi Excel (`.xlsx`). Tidak memiliki akses Manajemen Pengguna. |
+| **ACT-02** | **Pimpinan** (`pimpinan_kam`) | Akses baca (*read-only*) terhadap Dashboard analitik dan Rekapitulasi Dua Tahap, serta hak akses penuh mengelola akun pengguna sistem (`/pengguna` / `/api/v1/users`). |
+| **ACT-03** | **Pihak Ketiga (Mitra User)** | Menerima berkas rekapitulasi Excel (`.xlsx`) kandidat terpilih (`Lolos Seleksi HRD`) beserta CV terkait yang dikirim manual oleh HRD. |
 
 ---
 
@@ -54,15 +53,15 @@ graph TD
 #### SKF-01: Impor & Penyatuan Multi-File CSV Pelamar Glints
 * **Deskripsi**: Sistem mampu mengimpor, menggabungkan, dan memetakan data pelamar dari 1 atau beberapa berkas ekspor Glints yang terpisah per posisi ke dalam satu basis data terpusat KAM Recruit.
 * **Input**: Satu atau banyak file CSV/Excel ekspor Glints sekaligus (misal 8 file pada `sample_data/glints_per_posisi/` atau file gabungan `glints_all_posisi.csv` dengan kolom `Job Title`, `Application Date`, `First Name`, `Last Name`, `Email`, `Phone`, `Age`, `Gender`, `City`, `Education Level`, `School`, `Last Position`, `Company`, dan `Skills`).
-* **Proses**: Sistem mendeteksi struktur header otomatis, mencocokkan kolom `Job Title` ke lowongan terkait di tabel `job_vacancies` (`AUTO`), mengevaluasi syarat usia/pendidikan/domisili, serta melakukan upsert idempoten berbasis `glints_applicant_id` (`ON DUPLICATE KEY UPDATE`).
-* **Output**: Seluruh pelamar dari berkas terpisah tersatu pada tabel Master Data Pelamar Terpusat beserta status sortir awalnya.
+* **Proses**: Sistem mendeteksi struktur header otomatis (18 kolom ekspor Glints termasuk `Responsibilities` maupun kompatibilitas 28 kolom legacy), mencocokkan kolom `Job Title` ke lowongan terkait di tabel `job_vacancies` (`AUTO`), serta melakukan upsert idempoten berbasis `glints_applicant_id` (`ON DUPLICATE KEY UPDATE`). Seluruh pelamar masuk dengan status awal **`Belum Disortir`** agar tidak ada kandidat yang terlewat penyaringan otomatis.
+* **Output**: Seluruh pelamar dari berkas terpisah tersatu pada tabel Master Data Pelamar Terpusat berstatus `Belum Disortir`.
 * **Aturan Bisnis (BR-01)**: Jika kandidat dengan `glints_applicant_id` (turunan kombinasi posisi dan email) diunggah ulang, data dan `vacancy_id` diperbarui tanpa menggandakan baris di basis data.
 
-#### SKF-02: Penyaringan Kualifikasi Administratif Otomatis & Manual
-* **Deskripsi**: Sistem menyediakan mekanisme filter multi-parameter untuk menyaring pelamar yang memenuhi standar dasar lowongan mitra.
-* **Input**: Parameter filter (Posisi lowongan, Mitra perusahaan, Batas usia maksimal, Pendidikan minimal, Domisili penempatan).
-* **Proses**: *Query* database mencocokkan data kandidat secara real-time terhadap kriteria lowongan aktif.
-* **Output**: Tampilan daftar kandidat yang lolos kualifikasi administratif dengan lencana `Lolos Sortir (I)`.
+#### SKF-02: Penyaringan & Sortir Administratif oleh HRD
+* **Deskripsi**: Sistem menyediakan kontrol pencarian, filter posisi, filter pendidikan, filter status sortir, serta konfirmasi lulus/batal sortir oleh HRD.
+* **Input**: Kata kunci pencarian, filter dropdown posisi/status/pendidikan, dan klik aksi `Loloskan` / `Batalkan` / seleksi massal.
+* **Proses**: HRD meninjau pelamar lalu menetapkan status `Lolos Sortir` (atau mengembalikan ke `Belum Disortir` yang turut me-reset jadwal & status wawancara).
+* **Output**: Kandidat berstatus `Lolos Sortir` masuk ke antrean Jadwal & Follow-up Wawancara.
 
 ---
 
@@ -109,20 +108,20 @@ graph TD
   - Tag Keahlian Teknis & Interpersonal.
   - Akses Dokumen PDF Asli Glints.
 
-#### SKF-08: Fitur Ekspor Cetak Bersih (*Print Stylesheet A4*)
-* **Deskripsi**: Sistem menyediakan fungsi cetak (`window.print()`) yang secara otomatis menyembunyikan bilah navigasi, tombol antarmuka, dan latar belakang gelap, menghasilkan lembar dokumen CV format A4 siap arsip.
-* **Output**: Tampilan cetak A4 atau file PDF tersimpan rapi tanpa artefak antarmuka web.
+#### SKF-08: Salin Ringkasan Profil Dossier
+* **Deskripsi**: Sistem menyediakan tombol salin ringkasan profil untuk memudahkan koordinasi internal HRD tanpa perlu menyalin data dari modal satu per satu.
+* **Output**: Ringkasan teks profil terformat tersalin ke clipboard peramban.
 
 ---
 
-### 3.5 Modul 5: Penyerahan Berkas ke Mitra Rekanan (Pihak Ketiga)
-#### SKF-09: Dashboard Penyerahan Kandidat Terpilih
-* **Deskripsi**: Sistem menampilkan katalog kartu kandidat yang telah memperoleh status *Lolos Seleksi HRD* (Tahap II) yang siap diserahkan kepada pihak ketiga.
-* **Komponen Kartu**: Nama pelamar, posisi, mitra rekanan, skor HRD, *chip* pengalaman kerja utama, *chip* sertifikasi terverifikasi, dan catatan HRD.
+### 3.5 Modul 5: Master Mitra & Ekspor Rekapitulasi Per Mitra
+#### SKF-09: Manajemen Permintaan Mitra Aktif (CRUD Lowongan)
+* **Deskripsi**: Sistem mengelola permintaan tenaga kerja mitra rekanan (`job_vacancies`), menampilkan target kuota, rasio pemenuhan berdasarkan kandidat berstatus `Lolos Seleksi HRD`, serta mendukung tambah, ubah, toggle status (`Dibuka`/`Ditutup`/`Arsip`), dan hapus lowongan.
+* **Komponen**: 4 kartu mini KPI dan tabel Master Mitra dengan kolom Posisi & Penempatan, Perusahaan Mitra, Kualifikasi Minimum, Target Kuota, Status, serta Aksi.
 
-#### SKF-10: Pembuatan Bundel Berkas Kandidat (*Batch Export ZIP*)
-* **Deskripsi**: Sistem mampu mengompres seluruh dokumen CV pelamar terpilih untuk lowongan tertentu beserta lembar rekapitulasi hasil wawancara dalam format ZIP siap kirim ke mitra.
-* **Output**: File `Bundel_CV_Mitra_[NamaMitra]_[Tanggal].zip`.
+#### SKF-10: Ekspor Rekapitulasi Excel (`.xlsx`) Per Mitra / Posisi
+* **Deskripsi**: Sistem mengekspor daftar kandidat berstatus `Lolos Seleksi HRD` untuk satu lowongan mitra tertentu (`GET /api/v1/recapitulation/export-excel?vacancy_id=...`) atau rekap keseluruhan dua tahap menjadi berkas `.xlsx` terstruktur via `ExcelJS`.
+* **Output**: File `Rekap_Lolos_[NamaMitra]_[Posisi]_[Tanggal].xlsx` (per mitra) atau `Rekapitulasi_Seleksi_PT_KAM_2026.xlsx` (gabungan dua tahap).
 
 ---
 
@@ -130,23 +129,21 @@ graph TD
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Belum_Disortir: Impor dari Glints
-    Belum_Disortir --> Lolos_Sortir_I: Memenuhi Parameter (SKF-02)
-    Belum_Disortir --> Tidak_Memenuhi: Kriteria Usia/Domisili Gugur
+    [*] --> Belum_Disortir: Impor Multi-CSV Glints
+    Belum_Disortir --> Lolos_Sortir_I: HRD Loloskan (SKF-02)
+    Lolos_Sortir_I --> Belum_Disortir: HRD Batalkan Sortir
     
-    Lolos_Sortir_I --> Undangan_Terkirim: Broadcast WhatsApp (SKF-03)
+    Lolos_Sortir_I --> Undangan_Terkirim: Jadwal Serentak & WA (SKF-03)
     
-    Undangan_Terkirim --> Bersedia_Wawancara: Kandidat Konfirmasi Hadir
-    Undangan_Terkirim --> Tidak_Merespons: Tidak Ada Balasan 3x Follow-up
-    Undangan_Terkirim --> Menolak_Batal: Kandidat Mengundurkan Diri
+    Undangan_Terkirim --> Bersedia_Wawancara: Konfirmasi Bersedia
+    Undangan_Terkirim --> Tidak_Merespons: Tidak Merespons
+    Undangan_Terkirim --> Menolak_Batal: Menolak / Mengundurkan Diri
 
     Bersedia_Wawancara --> Pelaksanaan_Wawancara: Hari Wawancara HRD
-    Pelaksanaan_Wawancara --> Lolos_Seleksi_HRD_II: Keputusan: Lolos Seleksi HRD
-    Pelaksanaan_Wawancara --> Tidak_Lolos_HRD: Keputusan: Tidak Lolos
+    Pelaksanaan_Wawancara --> Lolos_Seleksi_HRD_II: Keputusan Lolos Seleksi HRD
+    Pelaksanaan_Wawancara --> Tidak_Lolos_HRD: Keputusan Tidak Lolos
 
-    Lolos_Seleksi_HRD_II --> Siap_Kirim_Mitra: Validasi Berkas Lengkap
-    Siap_Kirim_Mitra --> Diserahkan_Ke_Mitra: Ekspor / Kirim Bundel CV (SKF-10)
-    Diserahkan_Ke_Mitra --> [*]: Selesai Lingkup PT KAM
+    Lolos_Seleksi_HRD_II --> [*]: Ekspor Excel (.xlsx) Per Mitra (SKF-10)
 ```
 
 ---
@@ -155,8 +152,8 @@ stateDiagram-v2
 
 | Kebutuhan Bisnis (BRD) | Kebutuhan Produk (PRD) | Kebutuhan Fungsional (FRD) | Modul Sistem |
 | :--- | :--- | :--- | :--- |
-| **BG-01** (Percepatan Screening) | **US-01** (Filter Kualifikasi Cepat) | **SKF-01, SKF-02** | Bank Pelamar Glints |
+| **BG-01** (Percepatan Screening) | **US-01** (Filter & Gabung CSV) | **SKF-01, SKF-02** | Master Data Pelamar |
 | **BG-02** (Eliminasi Data Tertimpa) | **US-03** (1 Master File Terintegrasi) | **SKF-05, SKF-06** | Rekapitulasi Tahap I & II |
-| **BG-03** (Transparansi Response Rate) | **US-02** (Tracking Respon WA) | **SKF-03, SKF-04** | Pelacakan Komunikasi WA |
-| **BG-04** (Percepatan Pengiriman CV) | **US-05** (Ekspor Bundel Mitra) | **SKF-09, SKF-10** | Penyerahan Berkas Mitra |
-| **BG-05** (Standarisasi Penilaian HRD) | **US-04** (Dossier CV & Lisensi BNSP) | **SKF-07, SKF-08** | Pratinjau Dossier CV |
+| **BG-03** (Transparansi Response Rate) | **US-02** (Tracking Respon WA) | **SKF-03, SKF-04** | Jadwal & Follow-up WA |
+| **BG-04** (Percepatan Rekap Mitra) | **US-05** (Ekspor Excel Per Mitra) | **SKF-09, SKF-10** | Master Mitra |
+| **BG-05** (Standarisasi Penilaian HRD) | **US-04** (Dossier CV & Profil) | **SKF-07, SKF-08** | Pratinjau Dossier CV |

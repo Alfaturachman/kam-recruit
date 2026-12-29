@@ -1,7 +1,3 @@
-/**
- * KAM RECRUIT - Jadwal & Follow-up Wawancara (WA Gateway) Module
- */
-
 let interviewCurrentPage = 1;
 let interviewPageSize = 5;
 let currentInterviewList = [];
@@ -41,8 +37,8 @@ function switchInterviewOperationalFilter(opFilter) {
       titleEl.textContent = 'Antrean Kandidat Wawancara Aktif';
       descEl.textContent = 'Pelamar yang perlu diatur jadwalnya, dikonfirmasi kehadiran via WA, dan dinilai HRD';
     } else if (opFilter === 'completed') {
-      titleEl.textContent = 'Kandidat Selesai Wawancara & Diserahkan';
-      descEl.textContent = 'Kandidat yang telah selesai dievaluasi HRD atau telah diserahkan berkasnya ke mitra';
+      titleEl.textContent = 'Kandidat Selesai Wawancara';
+      descEl.textContent = 'Kandidat yang telah selesai dievaluasi pada tahap wawancara HRD';
     } else {
       titleEl.textContent = 'Seluruh Riwayat Kandidat Lolos Seleksi Berkas';
       descEl.textContent = 'Menampilkan semua kandidat lolos tahap sortir berkas dari awal siklus';
@@ -88,9 +84,8 @@ function renderInterviewCards(filter = currentInterviewFilter) {
 
   const lolosSortirCandidates = (candidates || []).filter(c => c.statusSortir === 'Lolos Sortir');
 
-  // Categorize based on operational status
-  const isCompleted = (c) => (c.statusHRD && c.statusHRD !== 'Menunggu Seleksi') || !!c.diserahkan;
-  const isActive = (c) => (!c.statusHRD || c.statusHRD === 'Menunggu Seleksi') && !c.diserahkan;
+  const isCompleted = (c) => Boolean(c.statusHRD && c.statusHRD !== 'Menunggu Seleksi');
+  const isActive = (c) => !c.statusHRD || c.statusHRD === 'Menunggu Seleksi';
 
   const activeCandidates = lolosSortirCandidates.filter(isActive);
   const completedCandidates = lolosSortirCandidates.filter(isCompleted);
@@ -105,7 +100,6 @@ function renderInterviewCards(filter = currentInterviewFilter) {
   const opAllBadge = document.getElementById('op-count-all');
   if (opAllBadge) opAllBadge.textContent = lolosSortirCandidates.length;
 
-  // Determine active pool based on selected operational tab
   let opPool = lolosSortirCandidates;
   if (currentInterviewOpFilter === 'active') {
     opPool = activeCandidates;
@@ -133,13 +127,11 @@ function renderInterviewCards(filter = currentInterviewFilter) {
     filtered = filtered.filter(c => c.statusInterview !== 'Bersedia');
   }
 
-  // Automatically select first candidate for WA preview if none selected or current is out of filtered pool
   if ((!selectedWaCandidate || !filtered.some(c => c.id == selectedWaCandidate.id)) && filtered.length > 0) {
     selectedWaCandidate = filtered[0];
   }
   updateWaPreviewText();
 
-  // Empty State (Apple HIG Clean Card)
   const paginationContainer = document.getElementById('interview-pagination');
   if (filtered.length === 0) {
     if (paginationContainer) paginationContainer.innerHTML = '';
@@ -161,7 +153,7 @@ function renderInterviewCards(filter = currentInterviewFilter) {
             <h4 class="text-xs font-bold text-slate-800">Tidak Ada Pelamar di ${emptyCategory} (${filter === 'ALL' ? 'Semua' : (filter === 'Bersedia' ? 'Bersedia' : 'Belum Respons')})</h4>
             <p class="text-[11px] text-slate-500 max-w-sm mx-auto mt-1">
               ${currentInterviewOpFilter === 'active' 
-                ? 'Seluruh kandidat lolos berkas saat ini telah selesai dievaluasi atau diserahkan ke mitra. Anda dapat memeriksa tab Selesai Wawancara atau meloloskan pelamar baru di Master Data Pelamar.' 
+                ? 'Seluruh kandidat lolos berkas saat ini telah selesai dievaluasi oleh HRD. Anda dapat memeriksa tab Selesai Wawancara atau meloloskan pelamar baru di Master Data Pelamar.' 
                 : 'Belum ada kandidat pada kategori filter ini.'}
             </p>
           </div>
@@ -180,14 +172,12 @@ function renderInterviewCards(filter = currentInterviewFilter) {
 
   currentInterviewList = filtered;
 
-  // Calculate pagination slice
   const totalPages = Math.max(1, Math.ceil(filtered.length / interviewPageSize));
   if (interviewCurrentPage > totalPages) interviewCurrentPage = totalPages;
   const startIndex = (interviewCurrentPage - 1) * interviewPageSize;
   const pageItems = filtered.slice(startIndex, startIndex + interviewPageSize);
 
   pageItems.forEach(c => {
-    // Attendance badge mapping matching Status Konfirmasi Kehadiran options
     const interviewBadgeMap = {
       'Bersedia': { cls: 'bg-emerald-50 text-emerald-800 border-emerald-200', label: 'Bersedia Hadir' },
       'Menolak': { cls: 'bg-rose-50 text-rose-800 border-rose-200', label: 'Menolak / Mengundurkan Diri' },
@@ -198,9 +188,7 @@ function renderInterviewCards(filter = currentInterviewFilter) {
     const interviewBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeCfg.cls} border whitespace-nowrap shrink-0">${badgeCfg.label}</span>`;
 
     let hrdBadge = '';
-    if (c.diserahkan) {
-      hrdBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-900 border border-blue-300 whitespace-nowrap shrink-0">Diserahkan ke Mitra</span>';
-    } else if (c.statusHRD === 'Lolos Seleksi HRD') {
+    if (c.statusHRD === 'Lolos Seleksi HRD') {
       hrdBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-900 border border-emerald-300 whitespace-nowrap shrink-0">Lolos Wawancara HRD</span>';
     } else if (c.statusHRD === 'Tidak Lolos') {
       hrdBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 whitespace-nowrap shrink-0">Tidak Lolos HRD</span>';
@@ -294,7 +282,6 @@ function renderInterviewCards(filter = currentInterviewFilter) {
     listContainer.appendChild(div);
   });
 
-  // Render Pagination Bar
   if (typeof renderPaginationBar === 'function') {
     renderPaginationBar({
       containerId: 'interview-pagination',
@@ -376,7 +363,7 @@ function getWorkdayDateString(startDateStr, workdayOffset = 0) {
 
 function getBulkScheduleQueue() {
   const lolos = (candidates || []).filter(c => c.statusSortir === 'Lolos Sortir');
-  const activeQueue = lolos.filter(c => (!c.statusHRD || c.statusHRD === 'Menunggu Seleksi') && !c.diserahkan);
+  const activeQueue = lolos.filter(c => !c.statusHRD || c.statusHRD === 'Menunggu Seleksi');
   return activeQueue.length > 0 ? activeQueue : lolos;
 }
 
@@ -630,9 +617,6 @@ function selectCandidateForWa(id) {
   showToast(`Kandidat ${c.nama} dipilih untuk pesan WhatsApp.`);
 }
 
-// ==============================================================
-// WHATSAPP TEMPLATE ENGINE & CUSTOM EDITOR
-// ==============================================================
 const defaultWaTemplates = {
   undangan: `Yth. {nama},
 
@@ -772,7 +756,6 @@ function resetWaTemplateDefault() {
   }
 }
 
-// WhatsApp Template Switcher & Dynamic Content
 function setWaTemplate(type) {
   currentWaTemplate = type;
   ['undangan', 'reminder', 'lolos'].forEach(t => {
@@ -823,6 +806,13 @@ function updateWaPreviewText() {
     jadwalInterview: 'Kamis, 5 November 2026 pukul 09.00 WIB'
   };
 
+  const targetNameEl = document.getElementById('wa-target-name');
+  const targetPosisiEl = document.getElementById('wa-target-posisi');
+  const targetBadgeEl = document.getElementById('wa-target-badge');
+  if (targetNameEl) targetNameEl.textContent = c.nama || '-';
+  if (targetPosisiEl) targetPosisiEl.textContent = c.posisi || '-';
+  if (targetBadgeEl) targetBadgeEl.textContent = c.phone || '-';
+
   const rawTemplate = waTemplates[currentWaTemplate] || defaultWaTemplates[currentWaTemplate];
   const renderedText = formatWaMessage(rawTemplate, c);
 
@@ -856,5 +846,3 @@ function sendSimulatedWa() {
 
   window.open(waUrl, '_blank');
 }
-
-// Rekapitulasi Dua Tahap Logic

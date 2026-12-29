@@ -40,7 +40,6 @@ app.use('/api/v1/vacancies', require('./routes/vacancyRoutes'));
 app.use('/api/v1/applicants', require('./routes/applicantRoutes'));
 app.use('/api/v1/candidates', require('./routes/communicationRoutes'));
 app.use('/api/v1/recapitulation', require('./routes/recapRoutes'));
-app.use('/api/v1/handover', require('./routes/handoverRoutes'));
 
 // Root & Health Check Endpoint
 app.get('/api/v1/health', (req, res) => {

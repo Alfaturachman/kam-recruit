@@ -1,25 +1,19 @@
-/**
- * KAM RECRUIT - Modal Dialogs (Dossier, Scoring, Import) Module
- */
     function openCandidateDetail(id) {
       const c = candidates.find(item => item.id == id);
       if (!c) return;
 
       currentSelectedCandidateId = id;
 
-      // Header Info
       const initials = c.nama.split(' ').map(n => n[0]).slice(0, 2).join('');
       document.getElementById('m-avatar').textContent = initials;
       document.getElementById('m-name').textContent = c.nama;
       document.getElementById('m-status-sortir-badge').textContent = c.statusSortir;
 
-      // Contacts & Basics
       document.getElementById('m-phone').textContent = c.phone;
       document.getElementById('m-email').textContent = c.email;
       document.getElementById('m-edu').textContent = `${c.pendidikan} - ${c.kampus}`;
       document.getElementById('m-domisili').textContent = `${c.domisili} (${c.usia} Thn)`;
 
-      // Render Riwayat Pengalaman Kerja
       const expContainer = document.getElementById('m-experience-list');
       expContainer.innerHTML = '';
       if (c.pengalaman && c.pengalaman.length > 0) {
@@ -62,7 +56,6 @@
         expContainer.innerHTML = '<p class="text-slate-400 italic text-xs p-3">Kandidat merupakan lulusan baru (Fresh Graduate) dengan portofolio akademik terverifikasi.</p>';
       }
 
-      // Render Sertifikasi & Lisensi Resmi
       const certContainer = document.getElementById('m-certificates-list');
       certContainer.innerHTML = '';
       if (c.sertifikat && c.sertifikat.length > 0) {
@@ -94,7 +87,6 @@
         certContainer.innerHTML = '<p class="text-slate-400 italic text-xs p-3 col-span-2">Tidak ada sertifikat kompetensi eksternal yang diunggah.</p>';
       }
 
-      // Render Keahlian Utama
       const skillsContainer = document.getElementById('m-skills-list');
       skillsContainer.innerHTML = '';
       if (c.keahlian && c.keahlian.length > 0) {
@@ -108,7 +100,6 @@
         skillsContainer.innerHTML = '<span class="text-slate-400 italic text-xs">Belum ada tag keahlian spesifik.</span>';
       }
 
-      // Dynamic Context Button in Modal Footer
       const actionContainer = document.getElementById('m-action-btn-container');
       if (c.statusSortir !== 'Lolos Sortir') {
         actionContainer.innerHTML = `
@@ -141,7 +132,6 @@
       document.getElementById('modal-candidate').classList.remove('hidden');
     }
 
-    // Helper functions for CV Dossier
     function printCvModal() {
       window.print();
     }
@@ -234,16 +224,25 @@
         closeModal('modal-scoring');
         showToast(`Keputusan wawancara ${c.nama} disimpan sebagai '${statusHrd}'.`);
         renderInterviewCards(currentInterviewFilter);
-        renderThirdPartyGrid();
       }
     }
 
     function openImportModal() {
+      const errBox = document.getElementById('import-error-box');
+      if (errBox) {
+        errBox.textContent = '';
+        errBox.classList.add('hidden');
+      }
       document.getElementById('modal-import').classList.remove('hidden');
     }
 
     function updateSelectedImportFiles(input) {
       const lbl = document.getElementById('selected-file-lbl');
+      const errBox = document.getElementById('import-error-box');
+      if (errBox) {
+        errBox.textContent = '';
+        errBox.classList.add('hidden');
+      }
       if (!lbl) return;
       const files = Array.from(input?.files || []);
       if (files.length === 0) {
@@ -264,6 +263,11 @@
       const targetVacancyEl = document.getElementById('import-vacancy-id');
       const targetVacancy = targetVacancyEl ? targetVacancyEl.value : 'AUTO';
       const selectedFiles = Array.from(fileInput?.files || []);
+      const errBox = document.getElementById('import-error-box');
+      if (errBox) {
+        errBox.textContent = '';
+        errBox.classList.add('hidden');
+      }
 
       if (selectedFiles.length > 0) {
         const formData = new FormData();
@@ -289,14 +293,24 @@
             await fetchVacancies();
             await fetchDashboardMetrics();
           } else {
-            alert('Gagal impor: ' + json.message);
+            const msg = json.message || 'Gagal mengimpor berkas Glints.';
+            if (errBox) {
+              errBox.textContent = msg;
+              errBox.classList.remove('hidden');
+            }
+            showToast(msg, true);
           }
         } catch (e) {
           console.warn('Backend offline, fallback simulation:', e);
           closeModal('modal-import');
-          showToast('Gagal terhubung ke server untuk mengimpor berkas Glints.');
+          showToast('Gagal terhubung ke server untuk mengimpor berkas Glints.', true);
         }
       } else {
-        showToast('Silakan pilih minimal satu berkas CSV/XLSX ekspor Glints terlebih dahulu.');
+        const msg = 'Silakan pilih minimal satu berkas CSV/XLSX ekspor Glints terlebih dahulu.';
+        if (errBox) {
+          errBox.textContent = msg;
+          errBox.classList.remove('hidden');
+        }
+        showToast(msg, true);
       }
     }

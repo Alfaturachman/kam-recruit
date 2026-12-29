@@ -1,6 +1,3 @@
-/**
- * KAM RECRUIT - User & RBAC Management Module (tab-pengguna)
- */
 let systemUsers = [];
 
 async function fetchUsers() {

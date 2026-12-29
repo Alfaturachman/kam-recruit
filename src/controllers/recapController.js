@@ -1,15 +1,6 @@
-const { Candidate } = require('../models');
+const { Candidate, Vacancy } = require('../models');
 const ExcelJS = require('exceljs');
 
-/**
- * RECAPITULATION CONTROLLER
- * Manages Stage 1 (Pre-interview) and Stage 2 (Post-interview) candidate recapitulation & Excel exports.
- */
-
-/**
- * GET /api/v1/recapitulation/stage-1
- * Get Stage 1 Recapitulation: Lolos Sortir Administrasi
- */
 async function getStage1Recap(req, res) {
   try {
     const rows = await Candidate.getStage1Recap();
@@ -26,10 +17,6 @@ async function getStage1Recap(req, res) {
   }
 }
 
-/**
- * GET /api/v1/recapitulation/stage-2
- * Get Stage 2 Recapitulation: Lolos Seleksi Wawancara HRD
- */
 async function getStage2Recap(req, res) {
   try {
     const rows = await Candidate.getStage2Recap();
@@ -46,12 +33,78 @@ async function getStage2Recap(req, res) {
   }
 }
 
-/**
- * GET /api/v1/recapitulation/export-excel
- * Export two-stage recruitment data into formatted Excel workbook
- */
 async function exportRecapExcel(req, res) {
   try {
+    const vacancyId = req.query.vacancy_id ? parseInt(req.query.vacancy_id, 10) : null;
+
+    if (vacancyId) {
+      const vacancy = await Vacancy.findById(vacancyId);
+      if (!vacancy) {
+        return res.status(404).json({ success: false, message: 'Lowongan mitra tidak ditemukan.' });
+      }
+
+      const passedRows = await Candidate.getPassedHrdByVacancy(vacancyId);
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = 'PT Kinarya Alihdaya Mandiri';
+      workbook.created = new Date();
+
+      const sheet = workbook.addWorksheet('Kandidat Lolos HRD');
+      sheet.columns = [
+        { header: 'No', key: 'no', width: 6 },
+        { header: 'Nama Lengkap', key: 'nama', width: 28 },
+        { header: 'Nomor WhatsApp', key: 'phone', width: 18 },
+        { header: 'Email', key: 'email', width: 26 },
+        { header: 'Posisi', key: 'posisi', width: 24 },
+        { header: 'Perusahaan Mitra', key: 'mitra', width: 24 },
+        { header: 'Pendidikan', key: 'pendidikan', width: 14 },
+        { header: 'Institusi Kampus / Sekolah', key: 'kampus', width: 28 },
+        { header: 'Usia', key: 'usia', width: 8 },
+        { header: 'Domisili', key: 'domisili', width: 16 },
+        { header: 'Pengalaman', key: 'pengalaman', width: 20 },
+        { header: 'Keputusan HRD', key: 'status_hrd', width: 20 },
+        { header: 'Catatan Evaluator Wawancara', key: 'notes', width: 35 }
+      ];
+
+      passedRows.forEach((c, idx) => {
+        sheet.addRow({
+          no: idx + 1,
+          nama: c.full_name,
+          phone: c.phone,
+          email: c.email || '-',
+          posisi: c.position_title,
+          mitra: c.partner_name,
+          pendidikan: c.education_degree || '-',
+          kampus: c.campus_name || '-',
+          usia: c.age || '-',
+          domisili: c.domicile_city || '-',
+          pengalaman: c.total_experience_label || 'Fresh Graduate',
+          status_hrd: c.status_hrd,
+          notes: c.notes || '-'
+        });
+      });
+
+      sheet.getRow(1).eachCell(cell => {
+        cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FF0F3D78' }
+        };
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      });
+
+      const partnerSlug = (vacancy.partner_name || 'Mitra').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const posSlug = (vacancy.position_title || 'Posisi').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const dateStr = new Date().toISOString().split('T')[0].replace(/-/g, '');
+      const fileName = `Rekap_Lolos_${partnerSlug}_${posSlug}_${dateStr}.xlsx`;
+
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+
+      await workbook.xlsx.write(res);
+      return res.end();
+    }
+
     const tahap1Rows = await Candidate.getStage1Recap();
     const tahap2Rows = await Candidate.getStage2Recap();
 
@@ -59,7 +112,6 @@ async function exportRecapExcel(req, res) {
     workbook.creator = 'PT Kinarya Alihdaya Mandiri';
     workbook.created = new Date();
 
-    // Sheet 1: Tahap I (Pra-Wawancara)
     const sheet1 = workbook.addWorksheet('Rekap Tahap I (Sortir)');
     sheet1.columns = [
       { header: 'No', key: 'no', width: 6 },
@@ -93,7 +145,6 @@ async function exportRecapExcel(req, res) {
       });
     });
 
-    // Sheet 2: Tahap II (Hasil Seleksi HRD)
     const sheet2 = workbook.addWorksheet('Rekap Tahap II (HRD)');
     sheet2.columns = [
       { header: 'No', key: 'no', width: 6 },
@@ -102,8 +153,7 @@ async function exportRecapExcel(req, res) {
       { header: 'Posisi Outsourcing', key: 'posisi', width: 25 },
       { header: 'Mitra Rekanan', key: 'mitra', width: 25 },
       { header: 'Keputusan HRD', key: 'status_hrd', width: 22 },
-      { header: 'Catatan Evaluasi Wawancara', key: 'notes', width: 35 },
-      { header: 'Tanggal Penyerahan ke Mitra', key: 'submitted_at', width: 24 }
+      { header: 'Catatan Evaluasi Wawancara', key: 'notes', width: 35 }
     ];
 
     tahap2Rows.forEach((c, idx) => {
@@ -114,12 +164,10 @@ async function exportRecapExcel(req, res) {
         posisi: c.position_title,
         mitra: c.partner_name,
         status_hrd: c.status_hrd,
-        notes: c.notes || '-',
-        submitted_at: c.submitted_to_partner_at ? new Date(c.submitted_to_partner_at).toISOString().slice(0, 19).replace('T', ' ') : 'Belum Diserahkan'
+        notes: c.notes || '-'
       });
     });
 
-    // Styling Header Row
     [sheet1, sheet2].forEach(sheet => {
       sheet.getRow(1).eachCell(cell => {
         cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };

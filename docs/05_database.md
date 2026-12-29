@@ -83,8 +83,8 @@ erDiagram
         json screening_answers
         string glints_profile_url
         string resume_file_url
-        enum status_sortir "Belum Disortir, Lolos Sortir, Tidak Memenuhi"
-        enum status_interview "Belum Dihubungi, Bersedia, Menolak, Tidak Merespons"
+        enum status_sortir "Belum Disortir, Lolos Sortir, Tidak Memenuhi Syarat"
+        enum status_interview "Belum Dihubungi, Bersedia, Menolak, Tidak Merespons, Tidak Diproses"
         string interview_schedule
         enum status_hrd "Menunggu Seleksi, Lolos Seleksi HRD, Tidak Lolos, Tidak Hadir, Menolak/Batal"
         text notes
@@ -180,7 +180,7 @@ Menyimpan data lengkap pendaftar dari portal Glints lintas tahapan seleksi (Taha
 | `interview_schedule` | VARCHAR(100) | NULLABLE | NULL | Waktu & tanggal jadwal wawancara |
 | `status_hrd` | ENUM | NOT NULL | 'Menunggu Seleksi' | Tahap II: `Menunggu Seleksi`, `Lolos Seleksi HRD`, `Tidak Lolos`, `Tidak Hadir`, `Menolak/Batal` |
 | `notes` | TEXT | NULLABLE | NULL | Catatan kualifikasi dan observasi recruiter |
-| `submitted_to_partner_at`| DATETIME | NULLABLE | NULL | Waktu berkas CV diserahkan ke pihak ketiga mitra |
+| `submitted_to_partner_at`| DATETIME | NULLABLE | NULL | Kolom historis waktu penyerahan mitra (tidak lagi dipakai UI sejak beralih ke ekspor Excel per mitra) |
 | `created_at` | DATETIME | NOT NULL | CURRENT_TIMESTAMP | Waktu pertama kali diimpor dari Glints |
 | `updated_at` | DATETIME | NOT NULL | CURRENT_TIMESTAMP ON UPDATE | Waktu pembaruan data terakhir |
 

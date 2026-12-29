@@ -68,7 +68,7 @@ describe('Authentication, User Management, and RBAC', () => {
     pimpinanToken = pimpRes.body.token;
   });
 
-  it('harus membatasi Pimpinan hanya ke Dashboard & Rekapitulasi (403 untuk operasional HRD)', async () => {
+  it('harus membatasi Pimpinan dari fitur operasional HRD dan membatasi Staf HRD dari manajemen user (403)', async () => {
     const dashRes = await request(app)
       .get('/api/v1/dashboard/metrics')
       .set('Authorization', `Bearer ${pimpinanToken}`);
@@ -79,17 +79,22 @@ describe('Authentication, User Management, and RBAC', () => {
       .set('Authorization', `Bearer ${pimpinanToken}`);
     expect(appRes.statusCode).toBe(403);
 
-    const userRes = await request(app)
+    const pimpUsersRes = await request(app)
       .get('/api/v1/users')
       .set('Authorization', `Bearer ${pimpinanToken}`);
-    expect(userRes.statusCode).toBe(403);
+    expect(pimpUsersRes.statusCode).toBe(200);
+
+    const hrdUsersRes = await request(app)
+      .get('/api/v1/users')
+      .set('Authorization', `Bearer ${hrdToken}`);
+    expect(hrdUsersRes.statusCode).toBe(403);
   });
 
-  it('harus mengizinkan Staf HRD mengelola CRUD pengguna dan login akun baru', async () => {
+  it('harus mengizinkan Pimpinan mengelola CRUD pengguna dan login akun baru', async () => {
     const uname = `test_user_${Date.now()}`;
     const createRes = await request(app)
       .post('/api/v1/users')
-      .set('Authorization', `Bearer ${hrdToken}`)
+      .set('Authorization', `Bearer ${pimpinanToken}`)
       .send({
         username: uname,
         password: 'PasswordUji#1',
@@ -103,7 +108,7 @@ describe('Authentication, User Management, and RBAC', () => {
 
     const listRes = await request(app)
       .get('/api/v1/users')
-      .set('Authorization', `Bearer ${hrdToken}`);
+      .set('Authorization', `Bearer ${pimpinanToken}`);
     expect(listRes.statusCode).toBe(200);
     expect(listRes.body.data.some(u => u.id === tempUserId)).toBe(true);
 
@@ -114,7 +119,7 @@ describe('Authentication, User Management, and RBAC', () => {
 
     const delRes = await request(app)
       .delete(`/api/v1/users/${tempUserId}`)
-      .set('Authorization', `Bearer ${hrdToken}`);
+      .set('Authorization', `Bearer ${pimpinanToken}`);
     expect(delRes.statusCode).toBe(200);
     tempUserId = null;
   });

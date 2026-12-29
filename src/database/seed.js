@@ -9,7 +9,6 @@ async function runMigrationAndSeed() {
   const schemaPath = path.join(__dirname, 'schema.sql');
   const schemaSql = fs.readFileSync(schemaPath, 'utf-8');
 
-  // Split queries by semicolon
   const queries = schemaSql
     .split(';')
     .map(q => q.trim())
@@ -22,7 +21,6 @@ async function runMigrationAndSeed() {
     }
     console.log('[MIGRATION] All tables created successfully!');
 
-    // Seed default partner job vacancies covering multi-position openings (glints_all_posisi.csv & glints_per_posisi/)
     console.log('[SEED] Ensuring multi-position partner job vacancies...');
     const vacancies = [
       ['Administrasi Support', 'PT Telkom Akses', 'Semarang', 28, 'D3', 10, 'Dibuka'],
@@ -53,22 +51,37 @@ async function runMigrationAndSeed() {
     }
     console.log(`[SEED] Multi-position vacancies synced (${insertedCount} newly inserted).`);
 
+    const legacyTitles = [
+      'Customer Service Rep',
+      'Teknisi Jaringan Fiber',
+      'Admin Logistik Gudang',
+      'Security Guard',
+      'Administrasi Sistem Operasi',
+      'Sales Promotor'
+    ];
+    await conn.query(
+      `DELETE FROM job_vacancies
+       WHERE position_title IN (?)
+         AND id NOT IN (SELECT DISTINCT vacancy_id FROM candidates)`,
+      [legacyTitles]
+    );
+
     const defaultUsers = [
       [
         'hrd_kam',
         hashPassword('KamHrd#2026'),
-        'Iing Ariesta Sari, S.Psi.',
+        'Retno Dwi Kurniati',
         'hrd@kam-recruit.local',
         'Staf HRD',
-        'Supervisor Support / HRD Recruitment'
+        ''
       ],
       [
         'pimpinan_kam',
         hashPassword('KamPimpinan#2026'),
-        'Pimpinan PT KAM',
+        'Iing Ariesta Sari',
         'pimpinan@kam-recruit.local',
         'Pimpinan',
-        'Pimpinan Region Jateng & DIY'
+        ''
       ]
     ];
 
@@ -81,6 +94,11 @@ async function runMigrationAndSeed() {
           u
         );
         console.log(`[SEED] Created default user '${u[0]}' (${u[4]}).`);
+      } else {
+        await conn.query(
+          `UPDATE users SET full_name = ?, role = ?, position_title = ? WHERE username = ?`,
+          [u[2], u[4], u[5], u[0]]
+        );
       }
     }
   } catch (err) {

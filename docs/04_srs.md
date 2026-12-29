@@ -17,12 +17,12 @@
 Tujuan dari dokumen *Software Requirements Specification* (SRS) ini adalah untuk mendokumentasikan spesifikasi teknis lengkap dari perangkat lunak **KAM Recruit** yang dikembangkan untuk PT Kinarya Alihdaya Mandiri. Dokumen ini menjadi pedoman bagi pengembang perangkat lunak, *tester* penjamin mutu (*Quality Assurance*), dan penguji akademik Universitas Dian Nuswantoro dalam mengevaluasi kesesuaian implementasi sistem.
 
 ### 1.2 Ruang Lingkup Sistem
-Aplikasi **KAM Recruit** adalah sistem manajemen rekrutmen berbasis web (*Web-based Recruitment Management System*) yang berfokus pada otomatisasi proses bisnis penyortiran pelamar Glints, pelacakan respon konfirmasi wawancara via WhatsApp, pengelolaan keputusan wawancara langsung melalui dropdown (Lolos Seleksi HRD / Tidak Lolos) HRD internal, pemeliharaan rekapitulasi dua tahap pada basis data tunggal yang aman, serta penyusunan berkas *Curriculum Vitae (CV)* pelamar terverifikasi untuk diserahkan ke pihak ketiga (mitra pengguna tenaga kerja alihdaya).
+Aplikasi **KAM Recruit** adalah sistem manajemen rekrutmen berbasis web (*Web-based Recruitment Management System*) yang berfokus pada penyatuan berkas CSV pelamar Glints lintas posisi ke satu basis data, penyortiran manual oleh HRD, penjadwalan wawancara serentak serta pelacakan respon via WhatsApp, pengelolaan keputusan wawancara HRD via dropdown (`Lolos Seleksi HRD` / `Tidak Lolos`), pemeliharaan rekapitulasi dua tahap pada basis data tunggal, serta ekspor rekapitulasi Excel (`.xlsx`) per mitra/posisi untuk diserahkan ke pihak ketiga.
 
 ### 1.3 Definisi, Akronim, dan Singkatan
 * **PT KAM**: PT Kinarya Alihdaya Mandiri.
 * **Glints**: Portal eksternal penarikan kandidat (*talent recruitment portal*).
-* **CV Dossier**: Dokumen bundel profil pelamar yang memuat identitas, riwayat pekerjaan, dan sertifikat kompetensi terverifikasi.
+* **CV Dossier**: Tampilan profil pelamar di modal sistem yang memuat identitas, riwayat pekerjaan, tanggung jawab, dan sertifikat/ijazah terverifikasi.
 * **FTTH**: *Fiber to the Home* (bidang penempatan teknisi jaringan mitra).
 * **BNSP**: Badan Nasional Sertifikasi Profesi.
 * **NFR**: *Non-Functional Requirements* (Kebutuhan Non-Fungsional).
@@ -38,10 +38,10 @@ Sistem **KAM Recruit** merupakan sistem aplikasi web mandiri (*self-contained in
 
 ```mermaid
 graph TD
-    A[Portal Glints Eksternal] -->|File Ekspor / Payload Pendaftaran| B[KAM Recruit Web Application]
-    B --> C[(Master Database MySQL / PostgreSQL)]
-    B -->|WhatsApp Web / Desktop Protocol| D[Kandidat Pelamar]
-    B -->|Ekspor Bundel PDF / ZIP| E[Korporasi Mitra Rekanan]
+    A[Portal Glints Eksternal] -->|Berkas Ekspor CSV / XLSX| B[KAM Recruit Web Application]
+    B --> C[(Master Database MySQL 8.0)]
+    B -->|WhatsApp Web Protocol| D[Kandidat Pelamar]
+    B -->|Ekspor Excel .xlsx Per Mitra/Posisi| E[Korporasi Mitra Rekanan]
     subgraph Lingkungan Internal PT KAM
         B
         C
@@ -49,9 +49,8 @@ graph TD
 ```
 
 ### 2.2 Karakteristik Pengguna
-1. **Recruiter Staff**: Pengguna tingkat operasional dengan kemahiran komputer menengah; membutuhkan alur kerja cepat, pintasan aksi (*one-click actions*), dan template pesan otomatis.
-2. **HRD Manager**: Pengguna tingkat manajerial yang memerlukan visibilitas penuh atas status kandidat pada setiap lowongan dan hak persetujuan (*approval*).
-3. **Pimpinan PT KAM**: Pengguna tingkat eksekutif yang membutuhkan tampilan ringkas metrik kuota dan kinerja penyerahan kandidat.
+1. **Staf HRD**: Operator harian seleksi dengan hak penuh atas modul Data Pelamar, Jadwal & Follow-up, Rekapitulasi Data, Master Mitra, serta ekspor Excel.
+2. **Pimpinan PT KAM**: Pengguna tingkat eksekutif/supervisor dengan hak akses baca pada Dashboard dan Rekapitulasi Data serta hak penuh Manajemen Pengguna.
 
 ### 2.3 Batasan Umum Perancangan
 1. Sistem dibangun berbasis web responsif desktop (*desktop-first*) dengan prioritas resolusi monitor kerja 1366×768 (standar laptop kantor) hingga 1920×1080 (Full HD).
@@ -66,13 +65,12 @@ graph TD
 ### 3.1 Antarmuka Pengguna (*User Interface*)
 * **Dashboard Funnel**: Memvisualisasikan konversi pelamar (Total Pelamar -> Lolos Sortir Tahap I -> Hadir Interview -> Lolos HRD Tahap II).
 * **Tabel Interaktif Bank Pelamar**: Menampilkan data kandidat dengan kolom sortir, pencarian teks, dan filter parameter dinamis.
-* **Modal CV Dossier**: Menampilkan riwayat pengalaman kerja (jabatan, perusahaan, tahun, rincian tugas) dan sertifikat resmi (nama sertifikat, penerbit BNSP/Kemnaker, no. reg) secara proporsional.
-* **Print Stylesheet (@media print)**: Menghasilkan lembar CV cetak bersih pada kertas A4 tanpa bilah sisi (*sidebar*) dan tombol antarmuka.
+* **Modal CV Dossier**: Menampilkan riwayat pengalaman kerja (jabatan, perusahaan, durasi, lokasi, tanggung jawab) dan ijazah/sertifikat terverifikasi serta tombol salin ringkasan profil.
 
 ### 3.2 Antarmuka Perangkat Lunak
-* **Sistem Operasi Server**: Linux Ubuntu Server 22.04 LTS / Windows Server 2022.
-* **Runtime / Backend**: Node.js v18+ LTS / PHP 8.2+ / Python 3.10+.
-* **Basis Data**: MySQL 8.0 / PostgreSQL 15 (Engine InnoDB dengan dukungan transaksi ACID).
+* **Sistem Operasi Server**: Linux Ubuntu Server 22.04 LTS / Windows.
+* **Runtime / Backend**: Node.js v20 LTS + Express.js.
+* **Basis Data**: MySQL 8.0 (Engine InnoDB dengan dukungan transaksi ACID).
 * **Peramban Klien**: Google Chrome (v100+), Microsoft Edge (v100+), Mozilla Firefox (v100+), Apple Safari (v15+).
 
 ### 3.3 Antarmuka Komunikasi
@@ -90,9 +88,9 @@ mindmap
     Kinerja & Kecepatan
       Waktu muat laman kurang dari 1.5 detik
       Query filter kurang dari 300 milidetik
-      Kompresi ZIP kurang dari 5 detik
+      Ekspor Excel kurang dari 5 detik
     Keamanan & Privasi
-      Enkripsi bcrypt untuk kredensial
+      Enkripsi hash kata sandi dan JWT HttpOnly cookie
       Kepatuhan UU PDP No 27 Tahun 2022
       Pencegahan XSS dan SQL Injection
     Keandalan & Ketersediaan
@@ -108,10 +106,10 @@ mindmap
 ### 4.1 Kinerja (*Performance Requirements*)
 * **NFR-PERF-01**: Waktu muat awal halaman (*Initial Page Load*) tidak boleh melebihi **1.5 detik** pada koneksi internet pita lebar standar (10 Mbps).
 * **NFR-PERF-02**: Eksekusi filter data pelamar pada tabel harus merespons dalam waktu kurang dari **300 milidetik** untuk dataset hingga 10.000 pelamar.
-* **NFR-PERF-03**: Proses kompresi bundel berkas CV kandidat menjadi file ZIP (hingga 25 berkas PDF) tidak boleh melebihi **5 detik**.
+* **NFR-PERF-03**: Pembentukan berkas rekapitulasi Excel (`.xlsx`) menggunakan `ExcelJS` harus selesai dalam waktu kurang dari **5 detik**.
 
 ### 4.2 Keamanan & Perlindungan Data (*Security & Privacy Requirements*)
-* **NFR-SEC-01**: Seluruh kata sandi akun pengguna wajib di-hash menggunakan algoritma **bcrypt** (*work factor* minimal 10).
+* **NFR-SEC-01**: Seluruh kata sandi akun pengguna wajib di-hash dengan salt kriptografis (`scrypt` pada `authService.js`) dan autentikasi memakai JWT (`HttpOnly` cookie / `Bearer` header).
 * **NFR-SEC-02**: Kepatuhan terhadap UU Perlindungan Data Pribadi (UU PDP): Data sensitif pelamar (kontak, alamat, CV) hanya boleh diakses oleh akun dengan peran recruiter/manajer yang terotentikasi.
 * **NFR-SEC-03**: Seluruh *input* pengguna wajib disanitasi menggunakan mekanisme *parameterized queries* untuk mencegah serangan *SQL Injection*, serta *output escaping* untuk mencegah *Cross-Site Scripting (XSS)*.
 * **NFR-SEC-04**: Sesi pengguna (*session*) harus kedaluwarsa secara otomatis setelah 60 menit tidak ada aktivitas (*idle timeout*).

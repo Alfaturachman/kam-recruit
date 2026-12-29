@@ -5,6 +5,25 @@
 
 ---
 
+## [2.15.0] - 2026-12-30
+### Penerapan Aturan `pstack`, Pembersihan Kode Mati/Komentar Slop, & Penyesuaian Alur Kerja Pasca-Bimbingan
+
+Pembaruan ini menyelaraskan seluruh kode aplikasi dan dokumen `docs/` dengan alur operasional final PT KAM (tanpa auto-sorting saat impor, jadwal serentak 8 slot/hari, ekspor Excel `.xlsx` per mitra, RBAC 2 peran `Staf HRD` & `Pimpinan`) serta menerapkan prinsip [`agents.md`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/agents.md) (`pstack`).
+
+### Added (Aturan Rekayasa & Fitur Alur Final)
+* **Aturan Rekayasa `pstack` Aktif ([`.agents/rules/pstack.md`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/.agents/rules/pstack.md))**: Mengaktifkan aturan *Laziness Protocol*, *Comment Sicko*, *Subtract Before You Add*, *Boundary Discipline*, dan *Prove It Works* di repositori.
+* **Ekspor Excel (`.xlsx`) Per Mitra / Posisi ([`src/controllers/recapController.js`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/src/controllers/recapController.js), [`public/js/penyerahan.js`](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/public/js/penyerahan.js))**: Aksi ekspor kandidat `Lolos Seleksi HRD` per baris lowongan mitra via `?vacancy_id=`.
+* **Penjadwalan Serentak 8 Slot/Hari (`09.00–11.30` & `14.00–16.00 WIB`)**: Distribusi jadwal wawancara otomatis 8 kandidat per hari kerja melalui modal Atur Jadwal Serentak (`public/js/interview.js`, `src/models/Candidate.js`).
+* **Akses Penuh Pimpinan & RBAC Terpisah**: Pimpinan (`Iing Ariesta Sari`) memantau Dashboard & Rekapitulasi (`stage1`/`stage2`) serta mengelola Manajemen Pengguna (`/api/v1/users`), sementara `Staf HRD` (`Retno Dwi Kurniati`) mengelola operasional seleksi penuh.
+
+### Changed & Removed (*Subtract Before You Add* & *Comment Sicko*)
+* **Hapus Dependensi & Modul Mati**: Menghapus paket `archiver` dari `package.json` (-54 paket), menghapus `src/services/screeningEngine.js`, menghapus `tests/screeningEngine.test.js`, menghapus method tak terpakai `Candidate.markSubmittedToPartner`, dan membersihkan properti sisa `diserahkan` / `submitted_to_partner_at` dari `public/js/interview.js`, `public/js/pelamar.js`, dan `public/js/rekapitulasi.js`.
+* **Pembersihan Komentar AI-Slop**: Memangkas komentar naratif, banner dekoratif, JSDoc signature echo, dan header usang di seluruh `src/**/*.js` serta `public/js/*.js` (dari 362 baris komentar menjadi 13 komentar bernilai keputusan bisnis/ADR).
+* **Sinkronisasi Dokumentasi `docs/`**: Memperbarui spesifikasi `01_brd.md`–`09_user_manual.md`, `11_security.md`, `12_decision_log.md` (ADR-011 & ADR-012), `13_changelog.md`, serta status `14_implementation_plan.md`.
+* **Verifikasi Runtime**: `node --check` 0 galat sintaks dan **9 suite / 32 tes Jest** (`npm test`) seluruhnya `PASS` terhadap MySQL 8.0 InnoDB.
+
+---
+
 ## [2.14.0] - 2026-12-09
 ### Dataset Multi-Posisi 8 Berkas CSV (80 Kandidat), Penyatuan Multi-File CSV, dan Parser Glints 17 Kolom
 

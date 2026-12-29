@@ -1,15 +1,6 @@
 const pool = require('../config/database');
 const { Candidate, Assessment, AuditLog } = require('../models');
 
-/**
- * INTERVIEW CONTROLLER
- * Handles recruiter interview decisions, scoring submission, and activity logging (ADR-007).
- */
-
-/**
- * POST /api/v1/candidates/:id/hrd-assessment
- * Submit HRD Interview Evaluation (Dropdown Decision - ADR-007)
- */
 async function submitHrdAssessment(req, res) {
   try {
     const { id } = req.params;
@@ -35,17 +26,14 @@ async function submitHrdAssessment(req, res) {
     try {
       await conn.beginTransaction();
 
-      // 1. Dapatkan status lama untuk audit log
       const oldState = await Candidate.findById(id);
       if (!oldState) {
         await conn.rollback();
         return res.status(404).json({ success: false, message: 'Kandidat tidak ditemukan.' });
       }
 
-      // 2. Perbarui keputusan HRD di tabel candidates via Model Candidate
       await Candidate.updateHrdDecision(conn, id, decision, notes || null);
 
-      // 3. Catat di tabel interview_assessments via Model Assessment
       const actorName = evaluatorName || (req.user && req.user.full_name) || 'HRD Recruiter';
       await Assessment.record(conn, {
         candidateId: id,
@@ -54,7 +42,6 @@ async function submitHrdAssessment(req, res) {
         notes: notes || '-'
       });
 
-      // 4. Catat di tabel audit_logs via Model AuditLog
       await AuditLog.record(conn, {
         candidateId: id,
         userName: actorName,

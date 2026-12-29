@@ -13,16 +13,16 @@
 ## 1. Visi Produk & Sasaran Pengguna
 
 ### 1.1 Visi Produk
-Mewujudkan **KAM Recruit** sebagai sistem manajemen operasional rekrutmen tenaga kerja alihdaya (*Recruitment Management System*) terkemuka yang ringkas, transparan, dan berkecepatan tinggi bagi PT Kinarya Alihdaya Mandiri; menjembatani repositori pelamar dari portal Glints menjadi paket berkas kandidat (*verified dossier*) berkualitas tinggi yang siap diserahkan kepada korporasi mitra.
+Mewujudkan **KAM Recruit** sebagai sistem manajemen operasional rekrutmen tenaga kerja alihdaya (*Recruitment Management System*) yang ringkas, transparan, dan terpusat bagi PT Kinarya Alihdaya Mandiri; menjembatani ekspor CSV pelamar dari portal Glints menjadi data kandidat terseleksi serta rekapitulasi Excel (`.xlsx`) siap serah kepada korporasi mitra.
 
 ### 1.2 Persona Pengguna (*User Personas*)
 
-#### Persona 1: Iing Ariesta Sari (26 Tahun) - HRD Recruiter Staff PT KAM
+#### Persona 1: Retno Dwi Kurniati - HRD PT KAM
 * **Tanggung Jawab**: Menyaring puluhan berkas pelamar harian, menghubungi kandidat via WhatsApp, menjadwalkan wawancara, dan mencatat nilai interview.
 * **Titik Sakit (*Pain Points*)**: Pusing membuka ratusan file PDF Glints satu demi satu, spreadsheet manual sering ter-overwrite atau lag saat dibuka bersama rekan kerja, kesulitan melacak kandidat yang tidak membalas pesan WA.
 * **Kebutuhan**: Filter kualifikasi cepat (usia, domisili, pendidikan), template pesan WA instan, dan pratinjau CV terintegrasi dengan riwayat pengalaman dan sertifikat.
 
-#### Persona 2: Bambang Tri Atmojo (42 Tahun) - Manajer Operasional & HRD PT KAM
+#### Persona 2: Iing Ariesta Sari - Pimpinan PT KAM
 * **Tanggung Jawab**: Memastikan kuota pesanan tenaga kerja dari mitra terpenuhi tepat waktu sesuai *Service Level Agreement* (SLA).
 * **Titik Sakit (*Pain Points*)**: Sulit memantau berapa pelamar yang benar-benar siap dikirim ke mitra karena status seleksi tersebar di catatan pribadi recruiter, tidak ada metrik rasio kehadiran (*response rate*).
 * **Kebutuhan**: *Dashboard executive* dengan metrik *funnel* real-time (Total Masuk -> Lolos Sortir -> Konfirmasi Hadir -> Lolos HRD), serta sistem rekapitulasi 1 master database anti-rusak.
@@ -46,18 +46,18 @@ sequenceDiagram
     participant Sys as Sistem KAM Recruit
     actor Mitra as Pihak Ketiga (Mitra User)
 
-    Pelamar->>Sys: 1. Berkas pendaftaran diimpor dari Glints
-    HRD->>Sys: 2. Data Pelamar & Terapkan Filter Kriteria
-    Sys-->>HRD: 3. Tampilkan kandidat yang lolos kualifikasi dasar
+    Pelamar->>Sys: 1. Berkas CSV pendaftaran diimpor dari Glints (Status: Belum Disortir)
+    HRD->>Sys: 2. Tinjau Data Pelamar & Terapkan Filter Manual
+    Sys-->>HRD: 3. Tampilkan kandidat lintas 8 posisi dalam 1 tabel terpusat
     HRD->>Sys: 4. Setujui Lolos Sortir (Rekapitulasi Tahap I)
-    HRD->>Sys: 5. Generate template WhatsApp & Hubungi Pelamar
-    Pelamar-->>HRD: 6. Konfirmasi: Bersedia / Menolak / Tanpa Respon
-    HRD->>Sys: 7. Catat Status Respon (Bersedia -> Jadwal Interview)
-    HRD->>Sys: 8. Input Nilai Wawancara HRD (Kompetensi, Sikap, Komunikasi)
-    Sys-->>Sys: 9. Kalkulasi Skor & Status (Lolos Seleksi HRD - Tahap II)
-    HRD->>Sys: 10. Buka Tab Penyerahan & Pratinjau Dossier CV
-    HRD->>Mitra: 11. Kirim Bundel CV Terverifikasi (PDF / ZIP)
-    Mitra-->>HRD: 12. Konfirmasi Penerimaan Kandidat Siap Kerja
+    HRD->>Sys: 5. Atur Jadwal Serentak (8 slot/hari) & Kirim Undangan WA
+    Pelamar-->>HRD: 6. Konfirmasi: Bersedia / Menolak / Tidak Merespons
+    HRD->>Sys: 7. Catat Status Respon & Jadwal Wawancara
+    HRD->>Sys: 8. Input Keputusan Wawancara HRD (Lolos Seleksi HRD / Tidak Lolos)
+    Sys-->>HRD: 9. Simpan Keputusan & Catat Audit Trail (Tahap II)
+    HRD->>Sys: 10. Buka Tab Master Mitra / Rekapitulasi & Pilih Posisi
+    HRD->>Mitra: 11. Ekspor Rekapitulasi Excel (.xlsx) Kandidat Lolos HRD Per Mitra
+    Mitra-->>HRD: 12. Tindak Lanjut Penerimaan Kandidat Siap Kerja
 ```
 
 ---
@@ -69,23 +69,23 @@ mindmap
   root((KAM Recruit))
     EPIC 1: Glints Talent Sourcing
       Impor & Gabung Multi-File CSV
-      Filtering Kriteria Otomatis
-      Filter Posisi & Mitra
+      Status Awal Belum Disortir
+      Filter Posisi & Kualifikasi Manual
     EPIC 2: Komunikasi & Tracking WA
-      Template Pesan Formal
+      Jadwal Serentak 8 Slot/Hari
+      Template Pesan Formal Non-Emoji
       Status Kehadiran Realtime
-      Metrik Drop Rate & Response Rate
     EPIC 3: Rekapitulasi Dua Tahap
       Rekap Tahap I Administrasi
       Rekap Tahap II Seleksi HRD
       Single Master Database
-    EPIC 4: Dossier CV & Sertifikasi
+    EPIC 4: Dossier CV & Profil
       Timeline Pengalaman Kerja
-      Verifikasi Sertifikat BNSP
-      Ekspor & Print A4 Clean Sheet
-    EPIC 5: Penyerahan Berkas Mitra
-      Kartu Kandidat Siap Kirim
-      Download Bundel ZIP
+      Verifikasi Sertifikat Pendidikan
+      Salin Ringkasan Profil
+    EPIC 5: Master Mitra & Ekspor Rekap
+      CRUD Permintaan Mitra
+      Ekspor Excel Per Mitra (.xlsx)
       Audit Trail Perubahan Status
 ```
 
@@ -152,34 +152,33 @@ Scenario: Recruiter menginput keputusan wawancara HRD pada kandidat yang lolos s
 #### US-04: Tampilan CV Eksekutif dengan Rincian Pengalaman & Lisensi BNSP
 > **Sebagai** HRD PT KAM dan User Perusahaan Mitra,  
 > **Saya ingin** melihat pratinjau lembar CV kandidat yang menyajikan riwayat pengalaman kerja (jabatan, instansi, tugas) dan sertifikat resmi (BNSP, Kemnaker, no. registrasi),  
-> **Sehingga** keabsahan kompetensi kandidat terverifikasi dengan jelas sebelum diserahkan ke mitra.
+> **Sehingga** keabsahan kompetensi kandidat dapat ditinjau dengan cepat tanpa membaca file CSV mentah.
 
 **Kriteria Keberterimaan (*Acceptance Criteria*):**
 ```gherkin
-Scenario: Membuka pratinjau CV kandidat berlisensi
+Scenario: Membuka pratinjau CV kandidat
   Given pengguna mengklik tombol "Lihat CV" pada kandidat "Budi Pratama"
   When modal pratinjau CV terbuka
-  Then sistem menampilkan avatar inisial, data pribadi, dan nomor "GLINTS-ID"
-  And sistem menampilkan kartu pengalaman kerja dengan rincian tugas terstruktur
-  And sistem menampilkan kartu sertifikat resmi dengan badge "✓ Glints Verified" dan nomor registrasi
-  And tersedia tombol "Cetak / Ekspor PDF" yang mencetak dokumen dalam format A4 bersih tanpa elemen antarmuka
+  Then sistem menampilkan avatar inisial, kontak pribadi, pendidikan terakhir, dan status sortir
+  And sistem menampilkan kartu pengalaman kerja beserta durasi dan poin tanggung jawab
+  And sistem menampilkan kartu sertifikasi/ijazah dengan badge "Glints Verified" serta tag keahlian
 ```
 
 ---
 
-### Epic 5: Penyerahan Berkas ke Mitra Rekanan (Pihak Ketiga)
-#### US-05: Penyerahan Paket Kandidat Terpilih & Ekspor Bundel
-> **Sebagai** HRD Recruiter,  
-> **Saya ingin** melihat seluruh kandidat yang berstatus *Lolos Seleksi HRD* pada grid kartu mitra dan mengunduh bundel berkas dalam 1 klik,  
-> **Sehingga** proses serah terima kandidat ke pihak ketiga berlangsung kurang dari 15 menit.
+### Epic 5: Master Mitra & Ekspor Rekapitulasi Kandidat Terpilih
+#### US-05: Ekspor Rekapitulasi Excel Per Mitra / Posisi
+> **Sebagai** Staf HRD PT KAM,  
+> **Saya ingin** mengekspor daftar kandidat berstatus *Lolos Seleksi HRD* langsung per baris lowongan mitra dalam format Excel (`.xlsx`),  
+> **Sehingga** dokumen rekapitulasi siap kirim ke pihak ketiga tersusun rapi dalam kurang dari 15 menit.
 
 **Kriteria Keberterimaan (*Acceptance Criteria*):**
 ```gherkin
-Scenario: Mengunduh bundel berkas kandidat siap kirim
-  Given terdapat 16 kandidat yang lolos seleksi HRD pada tab Penyerahan
-  When pengguna menekan tombol "Unduh Bundel CV (ZIP)"
-  Then sistem mengompres seluruh dokumen CV pelamar terpilih beserta lembar rekapitulasi hasil kelulusan
-  And notifikasi toast sukses "Menyiapkan bundel 16 berkas CV terverifikasi..." tampil
+Scenario: Mengunduh rekap Excel kandidat lolos per posisi mitra
+  Given terdapat kandidat yang lolos seleksi HRD pada posisi "Administrasi Support"
+  When pengguna menekan tombol "Ekspor Excel" pada baris lowongan terkait di Master Mitra
+  Then sistem mengunduh berkas .xlsx yang hanya berisi kandidat "Lolos Seleksi HRD" untuk posisi & mitra tersebut
+  And berkas memuat kolom kontak, pendidikan, usia, domisili, durasi pengalaman, keputusan HRD, serta catatan evaluator
 ```
 
 ---

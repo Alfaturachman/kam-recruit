@@ -93,33 +93,25 @@ Sistem menggunakan jenis huruf **Plus Jakarta Sans** (Google Fonts) yang dipaduk
 
 ### 4.2 Modal Pratinjau Dossier CV Eksekutif
 * **Ukuran**: `max-w-4xl max-h-[92vh]` (lebar proporsional menyerupai lembar dokumen A4).
-* **Anatomi Lembar CV**:
-  1. **Header Bar**: Inisial avatar pelamar, nama lengkap, posisi yang dilamar, status seleksi, tombol **Cetak / Ekspor PDF**, dan tombol **Salin Profil**.
-  2. **Banner Glints Verified**: Lencana keabsahan berkas terintegrasi portal Glints dengan kode `GLINTS-ID`.
-  3. **Data Pribadi & Kontak**: Grid 4 kolom (WhatsApp, Email, Pendidikan & IPK, Domisili & Usia).
-  4. **Ringkasan Profil**: Kotak latar netral berisi narasi kualifikasi eksekutif pelamar.
-  5. **Riwayat Pengalaman Kerja**: Kartu riwayat pekerjaan dengan *badge* instansi, periode, lokasi, dan daftar poin tugas operasional.
-  6. **Sertifikat & Lisensi Resmi**: Grid 2 kolom kartu sertifikasi berlisensi resmi (BNSP, Kemnaker, Microsoft) dengan lencana `✓ Glints Verified`.
-  7. **Kompetensi & Keterampilan**: Kumpulan *pill tags* kemampuan teknis.
-  8. **Akses Berkas Asli**: Akses unduh berkas pendaftaran PDF asli.
+* **Anatomi Lembar Dossier**:
+  1. **Header Bar**: Inisial avatar pelamar, nama lengkap, status seleksi (`Lolos Sortir` / `Belum Disortir`), dan tombol **Salin Profil**.
+  2. **Data Pribadi & Kontak**: Grid kartu informasi (WhatsApp, Email, Pendidikan Terakhir beserta kampus & jurusan, serta Domisili & Usia).
+  3. **Ringkasan Profil**: Kotak latar netral berisi ringkasan kualifikasi pelamar.
+  4. **Riwayat Pengalaman Kerja**: Kartu riwayat pekerjaan dengan *badge* instansi, periode berformat bahasa Indonesia, lokasi, dan daftar poin tanggung jawab (*Responsibilities*).
+  5. **Sertifikat & Pendidikan Terverifikasi**: Kartu penuh (*full-width*) menampilkan ijazah/kompetensi dan lencana `Glints Verified`.
+  6. **Kompetensi & Keterampilan**: Kumpulan *pill tags* kemampuan teknis.
+  7. **Aksi Konteks Footer**: Tombol dinamis sesuai status kandidat (*Loloskan / Batalkan Lolos*, *Beri Keputusan Wawancara HRD*, atau *Hubungi via WA*).
 
 ---
 
-
-### 4.3 Modul Master Mitra & Penyerahan Berkas CV (*Dual Sub-View Architecture*)
-* **Filosofi Integrasi**: Menggabungkan manajemen data master permintaan mitra (*Job Vacancies CRUD*) dengan katalog berkas CV kandidat yang telah lolos wawancara HRD ke dalam satu layar kerja terpadu.
-* **Segmented Control Sub-Nav (Apple HIG)**:
-  - Tombol 1: `📋 Permintaan Mitra Aktif (N Posisi)` (Aktif secara default)
-  - Tombol 2: `👥 Kirim CV ke Mitra (N Orang)`
-* **Anatomi Sub-View 1: Permintaan Mitra Aktif (CRUD)**:
-  1. **4 Mini KPI Cards**: Total Lowongan Terdaftar, Target Kuota Mitra, Kandidat Lolos Seleksi, dan Rasio Pemenuhan Kuota (%).
+### 4.3 Modul Master Mitra & Ekspor Rekapitulasi Per Mitra
+* **Filosofi Integrasi**: Menggabungkan manajemen permintaan tenaga kerja mitra (*Job Vacancies CRUD*) dengan aksi ekspor rekapitulasi kandidat lolos seleksi HRD langsung pada baris posisi masing-masing.
+* **Anatomi Halaman Master Mitra (`tab-penyerahan.html`)**:
+  1. **4 Mini KPI Cards**: Total Lowongan Terdaftar, Target Kuota Mitra, Kandidat Lolos Seleksi (`Lolos Seleksi HRD`), dan Rasio Pemenuhan Kuota (%).
   2. **Toolbar Saring & Cari**: Input pencarian posisi/mitra real-time dan dropdown filter status (`Semua`, `Dibuka`, `Ditutup`, `Arsip`).
-  3. **Tabel Responsif & Progres Kuota**: Kolom tabel memuat posisi, nama mitra pihak ke-3, kualifikasi umur/pendidikan, bar progres kuota terisi (`x / y Org`), kapsul status interaktif, dan tombol aksi (*Edit Modal*, *Toggle Status*, *Hapus*).
+  3. **Tabel Responsif, Progres Kuota & Ekspor Excel**: Kolom tabel memuat posisi & penempatan, nama perusahaan mitra, kualifikasi minimum, bar progres kuota terisi (`x / y Org`), kapsul status interaktif, serta tombol aksi **Ekspor Excel** (`.xlsx` kandidat `Lolos Seleksi HRD` per posisi/mitra), **Edit**, dan **Hapus**.
   4. **Modal Dialog Tambah / Edit Lowongan (`#modal-vacancy`)**: Form modal terstandarisasi untuk mendata kebutuhan posisi, mitra rekanan, kuota, kualifikasi minimum, dan status pembukaan.
   5. **Modal Konfirmasi Hapus Aman (`#modal-delete-vacancy`)**: Dialog konfirmasi dengan proteksi integritas data relasi pelamar.
-* **Anatomi Sub-View 2: Kirim CV ke Mitra (Kandidat Lolos HRD)**:
-  1. **Tata Letak 1 Kolom Vertikal**: Seluruh kartu kandidat terpilih disusun memanjang ke bawah secara vertikal (`space-y-4`) untuk memaksimalkan keterbacaan data kualifikasi, riwayat kerja, dan sertifikasi BNSP tanpa risiko terhimpit.
-  2. **Aksi Cepat**: Tombol *Lihat CV Lengkap*, *Kirim ke Mitra*, dan tombol ekspor massal *Unduh Bundel CV (ZIP)*.
 
 ---
 
@@ -163,12 +155,9 @@ Sistem menggunakan jenis huruf **Plus Jakarta Sans** (Google Fonts) yang dipaduk
    - Seluruh modal dialog (`#modal-candidate`, `#modal-scoring`, `#modal-import`) mendukung penutupan fleksibel melalui klik pada area latar gelap (*backdrop click*) dan tombol `Escape` keyboard.
 4. **Kebersihan Salinan Teks (*UX Copy Cleanliness*)**:
    - Menghapus teks teknis internal dan jargon redundan seperti `(Anti-Overwriting)`, `(User)`, dan tag catatan developer, menyajikan terminologi bisnis profesional yang bersih bagi pengguna operasional.
-5. **Kepatuhan Cetak (*Print Stylesheet Rule*)**:
-   - Selector `@media print` mengisolasi `#modal-candidate` menjadi `position: fixed; width: 100vw; background: white;` dan menyembunyikan semua tombol antarmuka `.no-print`. Dokumen tercetak bersih di kertas A4 tanpa *header/footer* browser yang mengganggu.
-
-6. **Resolusi Ketahanan Tata Letak Desktop (*Desktop Anti-Crush Architecture*)**:
-   - **Tab 3 (Jadwal & Follow-up WA)**: Menghindari pemadatan teks horizontal dengan memisahkan blok identitas pelamar (baris atas), kotak metadata jadwal & kontak (baris tengah), dan 4 tombol aksi operasional (baris bawah). Nama pelamar dan posisi tidak pernah terpotong (*no ellipsis truncation*).
-   - **Tab 5 (Kirim CV ke Mitra)**: Mengadopsi breakpoint responsif `xl:grid-cols-3` (2 kolom lapang pada layar 1024-1279px, 3 kolom pada layar >=1280px). Menggabungkan lencana seleksi menjadi satu kapsul solid `Tahap II • Lolos HRD`, mengisolasi label `Kualifikasi:` dari teks institusi panjang menggunakan `break-words`, dan mengonversi seluruh ikon berbasis font emoji ke vektor SVG presisi tinggi.
+5. **Resolusi Ketahanan Tata Letak Desktop (*Desktop Anti-Crush Architecture*)**:
+   - **Tab Jadwal & Follow-up WA (`tab-interview.html`)**: Memisahkan blok identitas pelamar, kotak metadata jadwal & kontak, dan tombol aksi operasional agar nama dan posisi tetap terbaca jelas, sekaligus mendukung dialog **Atur Jadwal Serentak** (8 slot/hari).
+   - **Tab Master Mitra (`tab-penyerahan.html`)**: Menampilkan tabel lowongan mitra terpadu beserta tombol **Ekspor Excel** per baris posisi, ikon vektor SVG presisi, dan lencana status yang terkunci dengan `whitespace-nowrap shrink-0`.
 
 7. **Komponen Visualisasi Tren Rekrutmen Bulanan (*Monthly Recruitment Bar Chart*)**:
    - **Tata Letak Kartu Grouped**: Kartu berbingkai halus memuat grafik batang ganda (*dual bar chart*) untuk 12 bulan kalender (Januari hingga Desember).

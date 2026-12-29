@@ -59,29 +59,30 @@ Content-Type: application/json
 
 ```mermaid
 graph LR
-    subgraph Auth
-        R1["POST /auth/login"]
-        R2["GET /auth/me"]
+    subgraph Auth & Users
+        R1["POST /api/v1/auth/login"]
+        R2["GET /api/v1/auth/me"]
+        R3["POST /api/v1/auth/logout"]
+        R4["CRUD /api/v1/users (Pimpinan)"]
     end
-    subgraph Dashboard
-        R3["GET /dashboard/metrics"]
-        R4["GET /dashboard/quotas"]
+    subgraph Dashboard & Vacancies
+        R5["GET /api/v1/dashboard/metrics"]
+        R6["GET /api/v1/dashboard/monthly-stats"]
+        R7["CRUD /api/v1/vacancies"]
     end
-    subgraph Applicants & Multi-File Import
-        R5["GET /api/v1/applicants"]
-        R6["POST /api/v1/applicants/import (files[] / file)"]
-        R7["GET /api/v1/applicants/:id"]
-        R8["POST /api/v1/applicants/bulk-sortir"]
-        R9["PATCH /api/v1/candidates/:id/interview-status"]
+    subgraph Applicants (Staf HRD)
+        R8["GET /api/v1/applicants"]
+        R9["POST /api/v1/applicants/import (files[] / file)"]
+        R10["GET /api/v1/applicants/:id"]
+        R11["POST /api/v1/applicants/bulk-sortir"]
     end
-    subgraph Scoring & Recap
-        R10["POST /candidates/:id/interview-decision"]
-        R11["GET /recapitulation/phase-1"]
-        R12["GET /recapitulation/phase-2"]
-    end
-    subgraph Handover & Export
-        R13["GET /handover/candidates"]
-        R14["GET /handover/bundle-zip"]
+    subgraph Interview & Recap
+        R12["PUT /api/v1/candidates/bulk/interview-schedule"]
+        R13["GET /api/v1/candidates/:id/wa-link"]
+        R14["PUT /api/v1/candidates/:id/interview-status"]
+        R15["PUT /api/v1/candidates/:id/hrd-assessment"]
+        R16["GET /api/v1/recapitulation/stage1 & stage2"]
+        R17["GET /api/v1/recapitulation/export-excel (?vacancy_id=...)"]
     end
 ```
 
@@ -89,13 +90,13 @@ graph LR
 
 ## 3. Rincian Spesifikasi Endpoint (*Endpoint Details*)
 
-### 3.1 Modul Otentikasi & Akun
-#### 1. `POST /auth/login`
-* **Deskripsi**: Masuk ke dalam sistem operasional KAM Recruit.
+### 3.1 Modul Otentikasi & Manajemen Pengguna
+#### 1. `POST /api/v1/auth/login`
+* **Deskripsi**: Masuk ke dalam sistem operasional KAM Recruit dengan `username` dan `password`. Mengeluarkan token JWT serta `HttpOnly` cookie `kam_token`.
 * **Request Body**:
 ```json
 {
-  "email": "recruiter@kinarya.co.id",
+  "username": "hrd_kam",
   "password": "PasswordAman123!"
 }
 ```
@@ -103,18 +104,27 @@ graph LR
 ```json
 {
   "success": true,
-  "message": "Login berhasil",
-  "data": {
-    "token": "eyJhbGciOiJIUzI1NiIsIn...",
-    "user": {
-      "id": 1,
-      "name": "Iing Ariesta Sari",
-      "role": "recruiter",
-      "email": "recruiter@kinarya.co.id"
-    }
+  "message": "Login berhasil.",
+  "token": "eyJhbGciOiJIUzI1NiIsIn...",
+  "user": {
+    "id": 1,
+    "username": "hrd_kam",
+    "full_name": "Retno Dwi Kurniati",
+    "role": "Staf HRD",
+    "position_title": "Staff HR & GA"
   }
 }
 ```
+
+#### 1b. `GET /api/v1/auth/me` & `POST /api/v1/auth/logout`
+* `GET /api/v1/auth/me`: Memvalidasi sesi JWT aktif dan mengembalikan profil pengguna terotentikasi.
+* `POST /api/v1/auth/logout`: Menghapus cookie autentikasi sesi `kam_token`.
+
+#### 1c. Modul Manajemen Pengguna (`/api/v1/users` — Khusus Peran `Pimpinan`)
+* `GET /api/v1/users`: Daftar akun sistem terproteksi RBAC (`requireRole('Pimpinan')`).
+* `POST /api/v1/users`: Tambah akun `Staf HRD` atau `Pimpinan`.
+* `PUT /api/v1/users/:id`: Ubah data profil/peran pengguna.
+* `DELETE /api/v1/users/:id`: Hapus akun pengguna.
 
 ---
 
@@ -141,9 +151,9 @@ graph LR
 
 ---
 
-### 3.3 Modul Pengelolaan Master Data Pelamar Glints
+### 3.3 Modul Pengelolaan Master Data Pelamar Glints (`Staf HRD`)
 #### 3a. `POST /api/v1/applicants/import`
-* **Deskripsi**: Mengunggah dan **menyatukan** 1 atau banyak berkas CSV/Excel Glints yang terpisah per posisi (`multipart/form-data`, field `files` hingga 20 berkas atau `file`) ke dalam satu master data terpusat serta melakukan evaluasi sortir administratif otomatis.
+* **Deskripsi**: Mengunggah dan **menyatukan** 1 atau banyak berkas CSV/Excel Glints yang terpisah per posisi (`multipart/form-data`, field `files` hingga 20 berkas atau `file`) ke dalam satu master data terpusat dengan status awal **`Belum Disortir`** agar seluruh pelamar ditinjau HRD tanpa terlewat.
 * **Form Fields**:
   - `files` (file[], wajib jika tidak memakai `file`): Hingga 20 berkas `.csv`/`.xlsx` sekaligus (misal 8 berkas pada `sample_data/glints_per_posisi/`).
   - `vacancy_id` (string/int, opsional, default `'AUTO'`): `'AUTO'` mencocokkan kolom `Job Title` setiap kandidat ke `job_vacancies.position_title`; ID numerik memaksa penempatan ke 1 lowongan spesifik.
@@ -151,11 +161,9 @@ graph LR
 ```json
 {
   "success": true,
-  "message": "Berhasil menyatukan 80 pelamar dari 8 berkas Glints ke 1 data terpusat (42 Lolos Sortir, 38 Tidak Memenuhi Syarat).",
+  "message": "Berhasil menyatukan 80 pelamar dari 8 berkas Glints ke master data (status: Belum Disortir untuk ditinjau HRD).",
   "count": 80,
   "totalFiles": 8,
-  "lolosCount": 42,
-  "tmsCount": 38,
   "positions": ["Administrasi Support", "Technical Support", "Sales Marketing", "Team Leader Sales", "Customer Engineer", "Operator Mekanik", "Security Pria", "Security Wanita"]
 }
 ```
@@ -256,123 +264,45 @@ graph LR
 
 ---
 
-### 3.4 Modul Komunikasi WhatsApp & Konfirmasi
-#### 5. `PATCH /candidates/:id/interview-status`
-* **Deskripsi**: Memperbarui respon pelamar terhadap undangan wawancara WhatsApp.
-* **Request Body**:
-```json
-{
-  "status_interview": "Bersedia",
-  "jadwal_interview": "Kamis, 5 Nov 2026 (09.00 WIB)"
-}
-```
-* **Response (HTTP 200)**:
-```json
-{
-  "success": true,
-  "message": "Status konfirmasi wawancara berhasil dicatat",
-  "data": {
-    "id": 1,
-    "status_interview": "Bersedia",
-    "jadwal_interview": "Kamis, 5 Nov 2026 (09.00 WIB)"
-  }
-}
-```
+### 3.4 Modul Komunikasi WhatsApp & Konfirmasi (`Staf HRD`)
+#### 5. `PUT /api/v1/candidates/:id/interview-status` & `GET /api/v1/candidates/:id/wa-link`
+* **Deskripsi**: Memperbarui respon kehadiran kandidat (`Belum Dihubungi`, `Bersedia`, `Menolak`, `Tidak Merespons`, `Tidak Diproses`) dan jadwal wawancara, atau menghasilkan URL WhatsApp formal non-emoji.
 
-#### 5b. `PUT /candidates/bulk/interview-schedule`
-* **Deskripsi**: Memperbarui tanggal, jam, atau respon status wawancara secara serentak ke banyak kandidat sekaligus serta sinkronisasi template pesan WhatsApp.
-* **Request Body**:
-```json
-{
-  "candidate_ids": [1, 2, 3],
-  "interview_schedule": "Kamis, 5 November 2026 pukul 09.00 WIB",
-  "status_interview": "Bersedia"
-}
-```
-* **Response (HTTP 200)**:
-```json
-{
-  "success": true,
-  "message": "Jadwal wawancara 3 kandidat berhasil diperbarui serentak.",
-  "data": {
-    "affected_rows": 3,
-    "interview_schedule": "Kamis, 5 November 2026 pukul 09.00 WIB",
-    "status_interview": "Bersedia"
-  }
-}
-```
+#### 5b. `PUT /api/v1/candidates/bulk/interview-schedule`
+* **Deskripsi**: Memperbarui jadwal wawancara secara serentak untuk banyak kandidat sekaligus. Mendukung payload `schedules: [{ id, interviewSchedule, statusInterview }]` untuk pembagian 8 slot harian otomatis (`09.00–11.30` dan `14.00–16.00 WIB`) maupun `interviewSchedule` tunggal.
 
 ---
 
 ### 3.5 Modul Penilaian Wawancara HRD & Rekapitulasi
-#### 6. `POST /candidates/:id/interview-decision`
-* **Deskripsi**: Menyimpan keputusan hasil wawancara HRD secara langsung melalui dropdown (`Lolos Seleksi HRD` atau `Tidak Lolos`).
-* **Request Body**:
-```json
-{
-  "decision": "Lolos Seleksi HRD",
-  "notes": "Sangat komunikatif, artikulatif, siap shift malam, dan bersertifikat BNSP"
-}
-```
-* **Response (HTTP 200)**:
-```json
-{
-  "success": true,
-  "message": "Keputusan wawancara berhasil disimpan sebagai 'Lolos Seleksi HRD'",
-  "data": {
-    "candidate_id": 1,
-    "status_hrd": "Lolos Seleksi HRD",
-    "is_ready_for_partner": true
-  }
-}
-```
+#### 6. `PUT /api/v1/candidates/:id/hrd-assessment` (`Staf HRD`)
+* **Deskripsi**: Menyimpan keputusan hasil wawancara HRD via dropdown (`Lolos Seleksi HRD` atau `Tidak Lolos`), menolak `numericScore` sesuai ADR-007, serta mencatat riwayat ke `interview_assessments` dan `audit_logs`.
 
 ---
 
-### 3.6 Modul Penyerahan Berkas ke Mitra Rekanan
-#### 7. `GET /handover/bundle-zip?vacancy_id=1`
-* **Deskripsi**: Mengunduh seluruh berkas CV pelamar yang lolos seleksi HRD dalam satu arsip ZIP.
-* **Response**: Berkas biner `application/zip` (Header `Content-Disposition: attachment; filename="Bundel_CV_PT_Telkom_Akses_20261030.zip"`).
+### 3.6 Modul Rekapitulasi Dua Tahap & Ekspor Excel (`requireAuth`: `Staf HRD` & `Pimpinan`)
+#### 7. `GET /api/v1/recapitulation/stage1` & `GET /api/v1/recapitulation/stage2`
+* **Deskripsi**: Mengambil rekapitulasi kandidat Tahap I (`Lolos Sortir`) dan Tahap II (`Lolos Seleksi HRD`) dari tabel `candidates` secara konsisten untuk `Staf HRD` dan `Pimpinan`.
 
-#### 8. `POST /handover/submit-to-partner`
-* **Deskripsi**: Mengunci status berkas bahwa paket kandidat telah resmi diserahkan ke pihak ketiga.
-* **Request Body**:
-```json
-{
-  "candidate_ids": [1, 2, 3, 5],
-  "partner_id": 1,
-  "notes": "Penyerahan berkas batch 1 via email resmi ke User Telkom Akses"
-}
-```
-* **Response (HTTP 200)**:
-```json
-{
-  "success": true,
-  "message": "Berkas 4 kandidat berhasil ditandai sebagai 'Diserahkan ke Mitra'",
-  "data": {
-    "submitted_count": 4,
-    "timestamp": "2026-10-30T10:50:12Z"
-  }
-}
-```
+#### 8. `GET /api/v1/recapitulation/export-excel`
+* **Deskripsi**: Mengekspor rekapitulasi format `.xlsx` via `ExcelJS`:
+  - **Dengan `?vacancy_id=<id>`**: Mengunduh daftar kandidat berstatus `Lolos Seleksi HRD` khusus untuk posisi dan perusahaan mitra terkait (`Rekap_Lolos_<Mitra>_<Posisi>_<Tanggal>.xlsx`).
+  - **Tanpa `vacancy_id`**: Mengunduh buku kerja dua lembar (*Rekap Tahap I* & *Rekap Tahap II*, `Rekapitulasi_Seleksi_PT_KAM_2026.xlsx`).
 
 
 ---
 
 ## 4. Spesifikasi Perutean Antarmuka Klien (*Dedicated Frontend Page Routes*)
 
-Sistem mengadopsi pola *Hybrid Single Page Application Routing* yang memadukan server-side routing Express.js dan HTML5 History API (`pushState` dan `popstate`). Setiap modul antarmuka dapat diakses langsung melalui URL unik (*deep linking*) tanpa kehilangan state aplikasi:
+Sistem mengadopsi pola *Hybrid Single Page Application Routing* yang memadukan server-side entry routing Express.js (`src/app.js`) dan HTML5 History API (`pushState` dan `popstate`). Setiap modul antarmuka dapat diakses langsung melalui URL unik:
 
-| Rute URL Peramban | Target Tab Antarmuka | Metode HTTP | Deskripsi Fungsional |
-| :--- | :--- | :--- | :--- |
-| `http://localhost:3000/` | `tab-dashboard` | `GET` | Halaman beranda utama sistem rekrutmen PT KAM |
-| `http://localhost:3000/dashboard` | `tab-dashboard` | `GET` | Dashboard analitik KPI & grafik rekrutmen bulanan Jan–Des |
-| `http://localhost:3000/pelamar` | `tab-pelamar` | `GET` | Master Data Pelamar Glints & penyortiran administratif |
-| `http://localhost:3000/interview` | `tab-interview` | `GET` | Pelacakan jadwal wawancara HRD & gateway WhatsApp |
-| `http://localhost:3000/jadwal` | `tab-interview` | `GET` | *Alias* alternatif untuk jadwal & tindak lanjut WhatsApp |
-| `http://localhost:3000/rekapitulasi` | `tab-rekapitulasi` | `GET` | Rekapitulasi evaluasi seleksi terpadu (Tahap I & Tahap II) |
-| `http://localhost:3000/mitra` | `tab-penyerahan` | `GET` | Master mitra rekanan, CRUD lowongan & penyerahan berkas CV |
-| `http://localhost:3000/penyerahan` | `tab-penyerahan` | `GET` | *Alias* alternatif untuk halaman serah terima berkas mitra |
+| Rute URL Peramban | Target Tab Antarmuka | Metode HTTP | Akses Peran | Deskripsi Fungsional |
+| :--- | :--- | :---: | :--- | :--- |
+| `/` atau `/dashboard` | `tab-dashboard` | `GET` | Semua | Dashboard analitik KPI & grafik rekrutmen bulanan Jan–Des |
+| `/pelamar` | `tab-pelamar` | `GET` | `Staf HRD` | Master Data Pelamar Glints & penyortiran administratif |
+| `/interview` / `/jadwal` | `tab-interview` | `GET` | `Staf HRD` | Penjadwalan serentak 8 slot/hari & gateway WhatsApp |
+| `/rekapitulasi` | `tab-rekapitulasi` | `GET` | Semua | Rekapitulasi evaluasi seleksi terpadu (Tahap I & Tahap II) |
+| `/mitra` / `/penyerahan` | `tab-penyerahan` | `GET` | `Staf HRD` | Master Mitra CRUD & Ekspor Excel per mitra/posisi |
+| `/pengguna` | `tab-pengguna` | `GET` | `Pimpinan` | Manajemen akun pengguna & kontrol peran RBAC |
 
 ---
 

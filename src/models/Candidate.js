@@ -1,14 +1,6 @@
 const pool = require('../config/database');
 
-/**
- * CANDIDATE MODEL
- * Encapsulates all database operations and relational eager loading for Candidates,
- * Candidate Experiences, and Candidate Certificates.
- */
 class Candidate {
-  /**
-   * Find candidate by ID with associated vacancy info
-   */
   static async findById(id) {
     const [rows] = await pool.query(
       `SELECT c.*, v.position_title, v.partner_name 
@@ -20,9 +12,6 @@ class Candidate {
     return rows[0] || null;
   }
 
-  /**
-   * Find candidate by ID with relational experiences & certificates eager-loaded
-   */
   static async findWithRelations(id) {
     const candidate = await this.findById(id);
     if (!candidate) return null;
@@ -63,9 +52,6 @@ class Candidate {
     return candidate;
   }
 
-  /**
-   * Find all candidates matching query criteria with relational eager loading
-   */
   static async findAll({ vacancy_id, status_sortir, status_hrd, search } = {}) {
     let query = `
       SELECT c.*, v.position_title, v.partner_name 
@@ -148,9 +134,6 @@ class Candidate {
     return rows;
   }
 
-  /**
-   * Upsert a candidate record from Glints Excel applicant data
-   */
   static async upsertFromGlints(conn, { targetVacancyId, applicant, evalResult, parsedCreatedAt }) {
     const sql = `
       INSERT INTO candidates (
@@ -223,7 +206,6 @@ class Candidate {
     }
 
     if (candidateId) {
-      // Re-populate candidate experiences
       await conn.query('DELETE FROM candidate_experiences WHERE candidate_id = ?', [candidateId]);
       await conn.query('DELETE FROM candidate_certificates WHERE candidate_id = ?', [candidateId]);
 
@@ -285,7 +267,6 @@ class Candidate {
         }
       }
 
-      // Re-populate candidate certificate
       const certName = applicant.studyMajor
         ? `Ijazah & Kompetensi ${applicant.studyMajor}`
         : `Sertifikat Kualifikasi ${applicant.educationDegree}`;
@@ -306,9 +287,6 @@ class Candidate {
     return candidateId;
   }
 
-  /**
-   * Bulk update status sortir for multiple candidates
-   */
   static async bulkUpdateSortir(candidateIds, statusSortir = 'Lolos Sortir') {
     if (statusSortir === 'Belum Disortir' || statusSortir === 'Tidak Memenuhi Syarat') {
       const [result] = await pool.query(
@@ -334,10 +312,6 @@ class Candidate {
     }
   }
 
-  /**
-   * Bulk update candidate interview schedule and/or response status
-   * Supports either a single shared interviewSchedule or per-candidate slot schedules array.
-   */
   static async bulkUpdateInterviewSchedule({ candidateIds, interviewSchedule, statusInterview, schedules }) {
     if (Array.isArray(schedules) && schedules.length > 0) {
       const conn = await pool.getConnection();
@@ -387,9 +361,6 @@ class Candidate {
     return result.affectedRows;
   }
 
-  /**
-   * Update candidate interview response & schedule
-   */
   static async updateInterviewStatus(id, { statusInterview, interviewSchedule }) {
     let query = 'UPDATE candidates SET ';
     const sets = [];
@@ -411,9 +382,6 @@ class Candidate {
     return this.findById(id);
   }
 
-  /**
-   * Update candidate HRD interview decision within a transaction
-   */
   static async updateHrdDecision(conn, id, decision, notes = null) {
     await conn.query(
       `UPDATE candidates 
@@ -425,43 +393,20 @@ class Candidate {
     );
   }
 
-  /**
-   * Mark candidates as submitted to partner
-   */
-  static async markSubmittedToPartner(conn, candidateIds) {
-    const [result] = await conn.query(
-      `UPDATE candidates 
-       SET submitted_to_partner_at = NOW() 
-       WHERE id IN (?)`,
-      [candidateIds]
-    );
-    return result.affectedRows;
-  }
-
-  /**
-   * Find candidates for ZIP bundle (passed HRD or fallback to passed sortir)
-   */
-  static async findForZipBundle(vacancyId, fallbackLimit = 5) {
-    let [candidates] = await pool.query(
-      `SELECT * FROM candidates 
-       WHERE vacancy_id = ? AND status_sortir = 'Lolos Sortir' AND status_hrd = 'Lolos Seleksi HRD'`,
+  static async getPassedHrdByVacancy(vacancyId) {
+    const [rows] = await pool.query(
+      `SELECT c.*, v.position_title, v.partner_name
+       FROM candidates c
+       JOIN job_vacancies v ON c.vacancy_id = v.id
+       WHERE c.vacancy_id = ?
+         AND c.status_sortir = 'Lolos Sortir'
+         AND c.status_hrd = 'Lolos Seleksi HRD'
+       ORDER BY c.id DESC`,
       [vacancyId]
     );
-
-    if (candidates.length === 0) {
-      const [fallback] = await pool.query(
-        `SELECT * FROM candidates WHERE vacancy_id = ? LIMIT ?`,
-        [vacancyId, fallbackLimit]
-      );
-      candidates = fallback;
-    }
-
-    return candidates;
+    return rows;
   }
 
-  /**
-   * Stage 1 Recapitulation list (Lolos Sortir Administrasi)
-   */
   static async getStage1Recap() {
     const [rows] = await pool.query(
       `SELECT c.*, v.position_title, v.partner_name 
@@ -473,9 +418,6 @@ class Candidate {
     return rows;
   }
 
-  /**
-   * Stage 2 Recapitulation list (Lolos Seleksi HRD)
-   */
   static async getStage2Recap() {
     const [rows] = await pool.query(
       `SELECT c.*, v.position_title, v.partner_name 
@@ -487,9 +429,6 @@ class Candidate {
     return rows;
   }
 
-  /**
-   * Get dynamic recruitment funnel counts
-   */
   static async getFunnelCounts() {
     const [totalRows] = await pool.query('SELECT COUNT(*) as cnt FROM candidates');
     const [sortirRows] = await pool.query("SELECT COUNT(*) as cnt FROM candidates WHERE status_sortir = 'Lolos Sortir'");
@@ -506,9 +445,6 @@ class Candidate {
     };
   }
 
-  /**
-   * Get distinct years available in candidate application records
-   */
   static async getAvailableYears() {
     const [yearsRows] = await pool.query(`
       SELECT DISTINCT YEAR(created_at) AS year 
@@ -519,9 +455,6 @@ class Candidate {
     return yearsRows.map(r => r.year).filter(Boolean);
   }
 
-  /**
-   * Get dynamic monthly candidate breakdown for a given year
-   */
   static async getMonthlyAggregation(year) {
     const [rows] = await pool.query(`
       SELECT 

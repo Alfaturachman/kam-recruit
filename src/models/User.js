@@ -22,7 +22,7 @@ class User {
     return rows[0] || null;
   }
 
-  static async create({ username, password, full_name, email = null, role = 'Staf HRD', position_title = 'HRD Recruitment' }) {
+  static async create({ username, password, full_name, email = null, role = 'Staf HRD', position_title = '' }) {
     const passwordHash = hashPassword(password);
     const [result] = await pool.query(
       `INSERT INTO users (username, password_hash, full_name, email, role, position_title, is_active)

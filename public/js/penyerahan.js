@@ -1,64 +1,14 @@
-/**
- * KAM RECRUIT - Master Mitra & Penyerahan CV Module
- * Comprehensive CRUD for Permintaan Mitra Aktif (Job Vacancies) & Candidate Handover with Pagination
- */
-
-let currentMitraSubTab = 'mitra';
 let pendingDeleteVacId = null;
 
-// Pagination state for Permintaan Mitra
 let mitraVacanciesPage = 1;
 let mitraVacanciesPageSize = 5;
 let currentMitraVacanciesList = [];
 
-// Pagination state for Kirim CV ke Mitra
-let thirdPartyPage = 1;
-let thirdPartyPageSize = 5;
-let currentThirdPartyList = [];
-
-/**
- * Switch between Sub-Tab: 'mitra' (CRUD Lowongan Mitra) and 'cv' (Kirim CV ke Mitra)
- */
-function switchMitraSubTab(subTab) {
-  currentMitraSubTab = subTab;
-  const viewMitra = document.getElementById('subview-mitra-vacancies');
-  const viewCv = document.getElementById('subview-cv-handover');
-  const btnMitra = document.getElementById('subtab-btn-mitra');
-  const btnCv = document.getElementById('subtab-btn-cv');
-
-  if (subTab === 'mitra') {
-    if (viewMitra) viewMitra.classList.remove('hidden');
-    if (viewCv) viewCv.classList.add('hidden');
-
-    if (btnMitra) {
-      btnMitra.className = 'px-4 py-2 rounded-xl transition shadow-xs bg-blue-900 text-white cursor-pointer flex items-center space-x-2';
-    }
-    if (btnCv) {
-      btnCv.className = 'px-4 py-2 rounded-xl transition text-slate-600 hover:text-slate-900 hover:bg-white/60 cursor-pointer flex items-center space-x-2';
-    }
-    renderMitraVacanciesTable();
-  } else {
-    if (viewMitra) viewMitra.classList.add('hidden');
-    if (viewCv) viewCv.classList.remove('hidden');
-
-    if (btnCv) {
-      btnCv.className = 'px-4 py-2 rounded-xl transition shadow-xs bg-blue-900 text-white cursor-pointer flex items-center space-x-2';
-    }
-    if (btnMitra) {
-      btnMitra.className = 'px-4 py-2 rounded-xl transition text-slate-600 hover:text-slate-900 hover:bg-white/60 cursor-pointer flex items-center space-x-2';
-    }
-    renderThirdPartyGrid();
-  }
-}
-
-/**
- * Filter & Search Permintaan Mitra Aktif
- */
 function filterMitraVacancies() {
   const q = (document.getElementById('search-mitra-input')?.value || '').toLowerCase().trim();
   const statusFilter = document.getElementById('filter-mitra-status')?.value || 'ALL';
 
-  mitraVacanciesPage = 1; // Reset to page 1 on filter change
+  mitraVacanciesPage = 1;
 
   const filtered = (vacancies || []).filter(v => {
     const matchQ = !q || (v.position_title && v.position_title.toLowerCase().includes(q)) || 
@@ -71,23 +21,11 @@ function filterMitraVacancies() {
   renderMitraVacanciesTable(filtered);
 }
 
-/**
- * Render Master Permintaan Mitra Table & Mini KPIs with Pagination
- */
 function renderMitraVacanciesTable(items = null) {
   currentMitraVacanciesList = items !== null ? items : (vacancies || []);
   const data = currentMitraVacanciesList;
   const tbody = document.getElementById('mitra-vacancies-tbody');
   
-  // Update Sub-Tab Badges
-  const badgeMitra = document.getElementById('subtab-mitra-count');
-  if (badgeMitra) badgeMitra.textContent = (vacancies || []).length;
-
-  const qualifiedCount = (candidates || []).filter(c => c.statusSortir === 'Lolos Sortir' && c.statusHRD === 'Lolos Seleksi HRD').length;
-  const badgeCv = document.getElementById('subtab-cv-count');
-  if (badgeCv) badgeCv.textContent = qualifiedCount;
-
-  // Calculate & Update Mitra Mini KPIs
   const allVac = vacancies || [];
   const totalPos = allVac.length;
   const totalQuota = allVac.reduce((sum, v) => sum + (parseInt(v.quota, 10) || 0), 0);
@@ -130,7 +68,6 @@ function renderMitraVacanciesTable(items = null) {
     return;
   }
 
-  // Calculate pagination slice
   const totalPages = Math.max(1, Math.ceil(data.length / mitraVacanciesPageSize));
   if (mitraVacanciesPage > totalPages) mitraVacanciesPage = totalPages;
   const startIndex = (mitraVacanciesPage - 1) * mitraVacanciesPageSize;
@@ -141,7 +78,6 @@ function renderMitraVacanciesTable(items = null) {
     const filledVal = parseInt(v.passed_hrd, 10) || 0;
     const pct = Math.min(100, Math.round((filledVal / quotaVal) * 100));
 
-    // Status Badge Styling
     let statusClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
     if (v.status === 'Ditutup') {
       statusClass = 'bg-amber-50 text-amber-700 border-amber-200';
@@ -200,6 +136,16 @@ function renderMitraVacanciesTable(items = null) {
 
       <td class="py-3.5 px-4 text-right">
         <div class="inline-flex items-center space-x-1.5">
+          <button onclick="downloadMitraExcel(${v.id}, '${(v.position_title || '').replace(/'/g, "\\'")}', '${(v.partner_name || '').replace(/'/g, "\\'")}')" title="Unduh Rekap Excel (.xlsx) Kandidat Lolos HRD"
+            class="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-[11px] inline-flex items-center space-x-1 transition cursor-pointer whitespace-nowrap">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Rekap .xlsx (${filledVal})</span>
+          </button>
+
           <button onclick="openEditVacancyModal(${v.id})" title="Edit Permintaan Mitra"
             class="p-1.5 rounded-lg border border-slate-200 hover:bg-blue-50 hover:text-blue-900 hover:border-blue-200 text-slate-600 transition cursor-pointer">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -220,7 +166,6 @@ function renderMitraVacanciesTable(items = null) {
     tbody.appendChild(tr);
   });
 
-  // Render Pagination Bar
   if (typeof renderPaginationBar === 'function') {
     renderPaginationBar({
       containerId: 'mitra-vacancies-pagination',
@@ -245,9 +190,6 @@ function changeMitraVacanciesPageSize(size) {
   renderMitraVacanciesTable(currentMitraVacanciesList);
 }
 
-/**
- * Open Modal to Add New Vacancy
- */
 function openAddVacancyModal() {
   const form = document.getElementById('form-vacancy');
   if (form) form.reset();
@@ -262,9 +204,6 @@ function openAddVacancyModal() {
   if (modal) modal.classList.remove('hidden');
 }
 
-/**
- * Open Modal to Edit Existing Vacancy
- */
 function openEditVacancyModal(id) {
   const vac = (vacancies || []).find(v => v.id == id);
   if (!vac) {
@@ -303,9 +242,6 @@ function openEditVacancyModal(id) {
   if (modal) modal.classList.remove('hidden');
 }
 
-/**
- * Handle Form Submit for Create or Update Vacancy
- */
 async function handleSaveVacancy(e) {
   e.preventDefault();
 
@@ -359,7 +295,6 @@ async function handleSaveVacancy(e) {
     showToast(isEdit ? 'Data permintaan mitra berhasil diperbarui.' : 'Permintaan mitra baru berhasil ditambahkan.');
     closeModal('modal-vacancy');
 
-    // Refresh data across the application
     await fetchVacancies();
     if (typeof fetchDashboardMetrics === 'function') fetchDashboardMetrics();
   } catch (err) {
@@ -373,9 +308,6 @@ async function handleSaveVacancy(e) {
   }
 }
 
-/**
- * Quick Toggle Status between 'Dibuka' and 'Ditutup'
- */
 async function quickToggleVacancyStatus(id, currentStatus) {
   const newStatus = currentStatus === 'Dibuka' ? 'Ditutup' : 'Dibuka';
 
@@ -399,9 +331,6 @@ async function quickToggleVacancyStatus(id, currentStatus) {
   }
 }
 
-/**
- * Open Modal Confirm Delete Vacancy
- */
 function openDeleteVacancyModal(id, title, partner, totalApplicants) {
   pendingDeleteVacId = id;
   const descEl = document.getElementById('del-vac-desc');
@@ -425,9 +354,6 @@ function openDeleteVacancyModal(id, title, partner, totalApplicants) {
   if (modal) modal.classList.remove('hidden');
 }
 
-/**
- * Execute Delete Vacancy
- */
 async function executeDeleteVacancy(isForced) {
   if (!pendingDeleteVacId) return;
 
@@ -463,163 +389,7 @@ async function executeDeleteVacancy(isForced) {
   }
 }
 
-/**
- * Render Candidate Cards Ready for Third-Party (1 Kolom Vertikal) with Pagination
- */
-function renderThirdPartyGrid() {
-  const tbody = document.getElementById('thirdparty-tbody') || document.getElementById('thirdparty-grid');
-  if (!tbody) return;
-  tbody.innerHTML = '';
-
-  const qualified = (candidates || []).filter(c => c.statusSortir === 'Lolos Sortir' && c.statusHRD === 'Lolos Seleksi HRD');
-  currentThirdPartyList = qualified;
-
-  // Update badges
-  const badgeCv = document.getElementById('subtab-cv-count');
-  if (badgeCv) badgeCv.textContent = qualified.length;
-
-  const countBadge = document.getElementById('thirdparty-count-badge');
-  if (countBadge) countBadge.textContent = `${qualified.length} Kandidat Siap Serah`;
-
-  const paginationContainer = document.getElementById('thirdparty-pagination');
-
-  if (qualified.length === 0) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="6" class="p-12 text-center text-slate-400">
-          <div class="max-w-sm mx-auto space-y-2">
-            <div class="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            </div>
-            <p class="text-xs font-bold text-slate-700">Belum Ada Kandidat Lolos Seleksi HRD</p>
-            <p class="text-[11px] text-slate-400 leading-relaxed">Kandidat yang telah dinilai dan dinyatakan 'Lolos Seleksi HRD' pada evaluasi wawancara akan otomatis muncul di sini untuk penyerahan berkas ke mitra.</p>
-          </div>
-        </td>
-      </tr>
-    `;
-    if (paginationContainer) paginationContainer.innerHTML = '';
-    return;
-  }
-
-  // Calculate pagination slice
-  const totalPages = Math.max(1, Math.ceil(qualified.length / thirdPartyPageSize));
-  if (thirdPartyPage > totalPages) thirdPartyPage = totalPages;
-  const startIndex = (thirdPartyPage - 1) * thirdPartyPageSize;
-  const pageItems = qualified.slice(startIndex, startIndex + thirdPartyPageSize);
-
-  pageItems.forEach((c, index) => {
-    const topExp = (c.pengalaman && c.pengalaman.length > 0)
-      ? `${c.pengalaman[0].posisi} (${c.pengalaman[0].perusahaan})`
-      : 'Fresh Graduate';
-
-    const rowNumber = startIndex + index + 1;
-
-    const tr = document.createElement('tr');
-    tr.className = 'hover:bg-slate-50/70 transition';
-    tr.innerHTML = `
-      <td class="py-3 px-3 text-center font-bold text-slate-400 text-xs">
-        ${rowNumber}
-      </td>
-      <td class="py-3 px-4">
-        <div class="min-w-0">
-          <button onclick="openCandidateDetail(${c.id})" class="text-slate-900 font-bold hover:text-blue-900 hover:underline cursor-pointer transition text-left block truncate">
-            ${c.nama}
-          </button>
-          <span class="text-[11px] text-slate-400 block">${c.domisili} (${c.usia} Thn)</span>
-        </div>
-      </td>
-      <td class="py-3 px-4">
-        <strong class="text-slate-900 block font-semibold">${c.posisi}</strong>
-        <span class="text-[11px] text-slate-500 block truncate">${c.mitra}</span>
-      </td>
-      <td class="py-3 px-4">
-        <div class="font-semibold text-slate-800 truncate max-w-[170px]" title="${topExp}">${topExp}</div>
-        <span class="text-[10px] text-slate-400">Glints Verified</span>
-      </td>
-      <td class="py-3 px-4 text-center">
-        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">
-          Lolos Seleksi
-        </span>
-      </td>
-      <td class="py-3 px-4 text-right">
-        <div class="flex flex-col space-y-1.5 items-stretch w-[118px] ml-auto">
-          <button onclick="openCandidateDetail(${c.id})" title="Lihat Profil & CV Lengkap"
-            class="w-full justify-center px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center space-x-1 transition cursor-pointer shadow-2xs">
-            <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-            </svg>
-            <span>Lihat CV</span>
-          </button>
-          <button onclick="sendCvToMitra(${c.id})" title="Kirim Berkas CV ke Mitra"
-            class="w-full justify-center px-2.5 py-1.5 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl text-xs transition cursor-pointer flex items-center space-x-1 shadow-xs active:scale-[0.98]">
-            <svg class="w-3.5 h-3.5 text-blue-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"/>
-              <polyline points="15 16 19 20 23 16"/>
-              <line x1="19" y1="10" x2="19" y2="20"/>
-            </svg>
-            <span>Kirim ke Mitra</span>
-          </button>
-        </div>
-      </td>
-    `;
-    tbody.appendChild(tr);
-  });
-
-  // Render Pagination Bar for Third Party CVs
-  if (typeof renderPaginationBar === 'function') {
-    renderPaginationBar({
-      containerId: 'thirdparty-pagination',
-      totalItems: qualified.length,
-      currentPage: thirdPartyPage,
-      pageSize: thirdPartyPageSize,
-      onPageChange: 'changeThirdPartyPage',
-      onPageSizeChange: 'changeThirdPartyPageSize',
-      itemLabel: 'kandidat lolos HRD'
-    });
-  }
-}
-
-function changeThirdPartyPage(page) {
-  thirdPartyPage = page;
-  renderThirdPartyGrid();
-}
-
-function changeThirdPartyPageSize(size) {
-  thirdPartyPageSize = parseInt(size, 10) || 5;
-  thirdPartyPage = 1;
-  renderThirdPartyGrid();
-}
-
-async function sendCvToMitra(candidateId, namaParam = null, mitraParam = null) {
-  const cand = (candidates || []).find(c => c.id == candidateId);
-  const nama = namaParam || (cand ? cand.nama : 'Kandidat');
-  const mitra = mitraParam || (cand ? cand.mitra : 'Mitra Perusahaan');
-
-  try {
-    const res = await fetch('/api/v1/handover/submit-to-partner', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        candidate_ids: [candidateId],
-        partner_name: mitra,
-        notes: `Penyerahan berkas CV ${nama}`
-      })
-    });
-    const json = await res.json();
-    if (json.success) {
-      showToast(`Berkas CV dan Lembar Penilaian ${nama} resmi diserahkan ke ${mitra}.`);
-      await fetchApplicants();
-      await fetchDashboardMetrics();
-      return;
-    }
-  } catch (err) {
-    console.warn('Fallback local submit to partner:', err);
-  }
-  showToast(`Berkas CV dan Lembar Penilaian ${nama} berhasil dikirim ke ${mitra}.`);
-}
-
-function downloadAllCVBundle() {
-  showToast('Mengunduh bundel CV kandidat lolos seleksi HRD (.ZIP)...');
-  window.location.href = '/api/v1/handover/bundle-zip';
+function downloadMitraExcel(vacancyId, positionTitle, partnerName) {
+  showToast(`Mengunduh rekap Excel (.xlsx) kandidat lolos ${positionTitle} (${partnerName})...`);
+  window.location.href = `/api/v1/recapitulation/export-excel?vacancy_id=${encodeURIComponent(vacancyId)}`;
 }

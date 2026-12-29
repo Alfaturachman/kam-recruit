@@ -3,7 +3,7 @@
 ### PT KINARYA ALIHDAYA MANDIRI (PT KAM)
 
 > **Untuk Agen / Pengembang Sistem**:  
-> Dokumen ini disusun menggunakan prinsip *Bite-Sized Task Decomposition* (1 per 1, granular, tanpa instruksi massal/bulk) untuk mencegah halusinasi AI, menjaga ketelitian teknis, dan menjamin setiap langkah memiliki kriteria verifikasi yang dapat diuji (*testable deliverables*). Gunakan sintaks kotak centang (`- [ ]`) untuk melacak kemajuan pengerjaan.
+> Dokumen ini disusun menggunakan prinsip *Bite-Sized Task Decomposition* saat fase pembangunan awal (format 28 kolom & fitur bundel ZIP awal). **Catatan Status Terkini (30 Des 2026)**: Fitur `screeningEngine` otomatis saat impor dan bundel ZIP (`archiver`) telah dihentikan dan diganti dengan status awal `Belum Disortir`, jadwal serentak 8 slot/hari, RBAC 2 peran (`Staf HRD` & `Pimpinan`), serta ekspor Excel `.xlsx` per mitra; lihat [04_architecture.md](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/docs/04_architecture.md), [12_decision_log.md](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/docs/12_decision_log.md), dan [13_changelog.md](file:///d:/A11.2025.16609/SEMESTER%203/KERJA%20PRAKTEK/kam-recruit/docs/13_changelog.md) untuk spesifikasi aktif terbaru.
 
 ---
 

@@ -49,4 +49,35 @@ describe('Glints Parser Service (8 Separate Position CSV Files)', () => {
     const secWanitaList = await parseGlintsExcel(path.join(perPosisiDir, 'glints_security_wanita.csv'));
     expect(secWanitaList.every(c => c.gender === 'Perempuan')).toBe(true);
   });
+
+  it('harus menolak berkas CSV yang tidak memiliki kolom wajib Glints (BB-09)', async () => {
+    const os = require('os');
+    const badCsvPath = path.join(os.tmpdir(), `invalid_glints_${Date.now()}.csv`);
+    fs.writeFileSync(badCsvPath, 'Nama_Salah,Kota_Salah\nBudi,Semarang\n', 'utf-8');
+    try {
+      await expect(parseGlintsExcel(badCsvPath)).rejects.toMatchObject({
+        statusCode: 400
+      });
+    } finally {
+      if (fs.existsSync(badCsvPath)) fs.unlinkSync(badCsvPath);
+    }
+  });
+
+  it('harus menolak baris CSV dengan nama pelamar kosong atau nomor HP kurang dari 10 digit (Equivalence Invalid)', async () => {
+    const os = require('os');
+    const invalidRowCsv = path.join(os.tmpdir(), `invalid_row_glints_${Date.now()}.csv`);
+    const csvContent = [
+      'Job Title,Application Date,First Name,Last Name,Email,Phone,Years of Experience,City,Education Level,School',
+      'Administrasi Support,2026-11-18,,,kosong.nama@gmail.com,+628123,2 tahun,Semarang,S1,Manajemen at UDINUS'
+    ].join('\n');
+    fs.writeFileSync(invalidRowCsv, csvContent, 'utf-8');
+    try {
+      await expect(parseGlintsExcel(invalidRowCsv)).rejects.toMatchObject({
+        statusCode: 400,
+        message: expect.stringMatching(/nama pelamar wajib diisi.*nomor telepon/i)
+      });
+    } finally {
+      if (fs.existsSync(invalidRowCsv)) fs.unlinkSync(invalidRowCsv);
+    }
+  });
 });

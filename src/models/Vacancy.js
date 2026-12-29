@@ -1,13 +1,6 @@
 const pool = require('../config/database');
 
-/**
- * VACANCY (JOB_VACANCIES) MODEL
- * Encapsulates all database operations for partner job vacancies / outsourcing requests.
- */
 class Vacancy {
-  /**
-   * Find all partner vacancies with aggregated applicant metrics
-   */
   static async findAllWithMetrics() {
     const [rows] = await pool.query(`
       SELECT 
@@ -35,9 +28,6 @@ class Vacancy {
     return rows;
   }
 
-  /**
-   * Find a vacancy by ID with aggregated applicant metrics
-   */
   static async findById(id) {
     const [rows] = await pool.query(`
       SELECT 
@@ -53,9 +43,6 @@ class Vacancy {
     return rows[0] || null;
   }
 
-  /**
-   * Create a new partner vacancy
-   */
   static async create({ position_title, partner_name, target_city, max_age, min_education, quota, status }) {
     const [insertResult] = await pool.query(`
       INSERT INTO job_vacancies (
@@ -83,9 +70,6 @@ class Vacancy {
     };
   }
 
-  /**
-   * Update an existing vacancy record
-   */
   static async update(id, data) {
     await pool.query(`
       UPDATE job_vacancies 
@@ -113,9 +97,6 @@ class Vacancy {
     return { id: Number(id), ...data };
   }
 
-  /**
-   * Update vacancy status ('Dibuka', 'Ditutup', 'Arsip')
-   */
   static async updateStatus(id, status) {
     const [result] = await pool.query(
       'UPDATE job_vacancies SET status = ?, updated_at = NOW() WHERE id = ?',
@@ -124,9 +105,6 @@ class Vacancy {
     return result.affectedRows > 0;
   }
 
-  /**
-   * Count candidates registered under a vacancy
-   */
   static async countApplicants(vacancyId) {
     const [rows] = await pool.query(
       'SELECT COUNT(*) AS cnt FROM candidates WHERE vacancy_id = ?',
@@ -135,24 +113,15 @@ class Vacancy {
     return rows[0].cnt || 0;
   }
 
-  /**
-   * Delete candidates linked to a vacancy
-   */
   static async deleteLinkedCandidates(vacancyId) {
     await pool.query('DELETE FROM candidates WHERE vacancy_id = ?', [vacancyId]);
   }
 
-  /**
-   * Delete a vacancy
-   */
   static async delete(id) {
     const [result] = await pool.query('DELETE FROM job_vacancies WHERE id = ?', [id]);
     return result.affectedRows > 0;
   }
 
-  /**
-   * Get total target quota across all partner vacancies
-   */
   static async getTotalQuota() {
     const [rows] = await pool.query('SELECT SUM(quota) as total_quota FROM job_vacancies');
     return rows[0]?.total_quota || 0;

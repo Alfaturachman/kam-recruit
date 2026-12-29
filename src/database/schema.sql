@@ -113,7 +113,7 @@ CREATE TABLE IF NOT EXISTS users (
     full_name VARCHAR(120) NOT NULL,
     email VARCHAR(120) NULL,
     role ENUM('Staf HRD', 'Pimpinan') NOT NULL DEFAULT 'Staf HRD',
-    position_title VARCHAR(120) NOT NULL DEFAULT 'HRD Recruitment',
+    position_title VARCHAR(120) NOT NULL DEFAULT '',
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     last_login_at DATETIME NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

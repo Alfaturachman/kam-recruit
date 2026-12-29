@@ -1,14 +1,5 @@
 const { Vacancy } = require('../models');
 
-/**
- * VACANCY & PARTNER MASTER CONTROLLER
- * Handles CRUD operations for "Permintaan Mitra Aktif" (Job Vacancies / Third-Party Partner Requests)
- */
-
-/**
- * GET /api/v1/vacancies
- * List all partner vacancy requests with dynamic applicant metrics
- */
 async function getAllVacancies(req, res) {
   try {
     const rows = await Vacancy.findAllWithMetrics();
@@ -27,10 +18,6 @@ async function getAllVacancies(req, res) {
   }
 }
 
-/**
- * GET /api/v1/vacancies/:id
- * Retrieve a single partner vacancy request by ID
- */
 async function getVacancyById(req, res) {
   try {
     const { id } = req.params;
@@ -57,10 +44,6 @@ async function getVacancyById(req, res) {
   }
 }
 
-/**
- * POST /api/v1/vacancies
- * Create a new partner vacancy request
- */
 async function createVacancy(req, res) {
   try {
     const {
@@ -105,10 +88,6 @@ async function createVacancy(req, res) {
   }
 }
 
-/**
- * PUT /api/v1/vacancies/:id
- * Update an existing partner vacancy request
- */
 async function updateVacancy(req, res) {
   try {
     const { id } = req.params;
@@ -157,10 +136,6 @@ async function updateVacancy(req, res) {
   }
 }
 
-/**
- * PATCH /api/v1/vacancies/:id/status
- * Toggle or update vacancy status ('Dibuka', 'Ditutup', 'Arsip')
- */
 async function updateVacancyStatus(req, res) {
   try {
     const { id } = req.params;
@@ -196,10 +171,6 @@ async function updateVacancyStatus(req, res) {
   }
 }
 
-/**
- * DELETE /api/v1/vacancies/:id
- * Delete a partner vacancy request (with safety check for linked candidates)
- */
 async function deleteVacancy(req, res) {
   try {
     const { id } = req.params;

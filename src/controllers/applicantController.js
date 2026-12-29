@@ -2,16 +2,8 @@ const pool = require('../config/database');
 const { Candidate, Vacancy } = require('../models');
 const { parseGlintsExcel } = require('../services/glintsParser');
 
-/**
- * APPLICANT CONTROLLER (Glints & Internal Bank Data)
- * Orchestrates applicant importation, listing, detail viewing, and bulk screening actions.
- */
-
-/**
- * POST /api/v1/applicants/import
- * Handle single or multi-file Glints CSV/Excel import, merging candidates into centralized storage
- * with initial status 'Belum Disortir' so HRD reviews all applicants without missing anyone.
- */
+// Import single or multi-file Glints exports with default status 'Belum Disortir'
+// so HRD reviews every applicant without silent auto-exclusions.
 async function importGlints(req, res) {
   const uploadedFiles = [];
   if (req.file) uploadedFiles.push(req.file);
@@ -27,7 +19,6 @@ async function importGlints(req, res) {
   const requestedVacancyId = !isAutoMatch ? parseInt(rawVacancyParam, 10) : null;
 
   try {
-    // 1. Muat seluruh lowongan aktif untuk pencocokan posisi otomatis maupun target spesifik
     const allVacancies = await Vacancy.findAllWithMetrics();
     const vacancyByTitle = new Map();
     for (const v of allVacancies) {
@@ -48,7 +39,6 @@ async function importGlints(req, res) {
       target_city: 'Semarang'
     };
 
-    // 2. Parse & satukan kandidat dari 1 atau beberapa berkas ekspor Glints (.csv / .xlsx)
     const candidates = [];
     for (const uploaded of uploadedFiles) {
       const parsed = await parseGlintsExcel(uploaded.path);
@@ -84,7 +74,6 @@ async function importGlints(req, res) {
           mergedPositions.add(resolvedVacancy.position_title);
         }
 
-        // Parse tanggal melamar dari Glints jika ada
         let parsedCreatedAt = null;
         if (c.appliedAt) {
           const d = new Date(c.appliedAt);
@@ -99,7 +88,6 @@ async function importGlints(req, res) {
           }
         }
 
-        // Delegasi penyimpanan ke Model Candidate (Upsert & Relasi Pengalaman/Sertifikat)
         await Candidate.upsertFromGlints(conn, {
           targetVacancyId: resolvedVacancy.id,
           applicant: c,
@@ -125,15 +113,14 @@ async function importGlints(req, res) {
       conn.release();
     }
   } catch (err) {
+    if (err && err.statusCode === 400) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
     console.error('[IMPORT ERROR]', err);
     return res.status(500).json({ success: false, message: 'Gagal memproses berkas impor Glints.', error: err.message });
   }
 }
 
-/**
- * GET /api/v1/applicants
- * Get Applicants list with relational experiences & certificates attached
- */
 async function getApplicants(req, res) {
   try {
     const { vacancy_id, status_sortir, status_hrd, search } = req.query;
@@ -156,10 +143,6 @@ async function getApplicants(req, res) {
   }
 }
 
-/**
- * GET /api/v1/applicants/:id
- * Get Applicant Detail with Experiences & Certificates
- */
 async function getApplicantDetail(req, res) {
   try {
     const { id } = req.params;
@@ -179,10 +162,6 @@ async function getApplicantDetail(req, res) {
   }
 }
 
-/**
- * POST /api/v1/applicants/bulk-sortir
- * Bulk approve candidates to Lolos Sortir
- */
 async function bulkUpdateSortir(req, res) {
   try {
     const { candidate_ids, status_sortir } = req.body;

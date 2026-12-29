@@ -1,14 +1,5 @@
 const { Candidate, Vacancy } = require('../models');
 
-/**
- * DASHBOARD CONTROLLER
- * Aggregates real-time KPIs, recruitment funnel, vacancies summary, and monthly analytics.
- */
-
-/**
- * GET /api/v1/dashboard/metrics
- * Get dynamic real-time dashboard metrics from MySQL
- */
 async function getDashboardMetrics(req, res) {
   try {
     const funnel = await Candidate.getFunnelCounts();
@@ -40,10 +31,6 @@ async function getDashboardMetrics(req, res) {
   }
 }
 
-/**
- * GET /api/v1/dashboard/vacancies
- * Get all job vacancies with dynamic applicant statistics per position
- */
 async function getVacancies(req, res) {
   try {
     const rows = await Vacancy.findAllWithMetrics();
@@ -58,10 +45,6 @@ async function getVacancies(req, res) {
   }
 }
 
-/**
- * GET /api/v1/dashboard/monthly-stats
- * Get monthly recruitment statistics (incoming vs accepted) dynamically from MySQL candidates table
- */
 async function getMonthlyStats(req, res) {
   try {
     const currentYear = new Date().getFullYear();

@@ -54,7 +54,7 @@ Berdasarkan kerangka SMART (*Specific, Measurable, Achievable, Relevant, Time-bo
 | **BG-01** | Percepatan proses sortir administratif pelamar Glints | *Screening Turnaround Time* | 3–4 hari kerja per 100 pelamar | **< 2 jam** (Otomasi filter parameter) |
 | **BG-02** | Eliminasi insiden data tertimpa atau hilang | *Data Overwriting Incidents* | Rata-rata 2–3 insiden per kuartal | **0 Insiden** (Database relational + log audit) |
 | **BG-03** | Transparansi rasio kehadiran wawancara (*Response Rate*) | *Candidate Response Tracking* | Tidak tercatat sistematis (estimasi ~40%) | **100% Pelacakan Real-time** (Status Bersedia/Drop/No-Show) |
-| **BG-04** | Percepatan penyusunan bundel berkas CV ke mitra | *Time to Client Dossier Submission* | 24–48 jam kerja | **< 15 menit** (Satu klik ekspor paket CV + rekap skor) |
+| **BG-04** | Percepatan penyusunan rekapitulasi kandidat ke mitra | *Time to Partner Recap Export* | 24–48 jam kerja | **< 15 menit** (Satu klik ekspor Excel `.xlsx` per mitra/posisi) |
 | **BG-05** | Standarisasi keputusan wawancara HRD internal | *Standardized Decision Compliance* | Catatan manual subyektif di lembar cetak | **Keputusan Dropdown Terstandar** (Lolos Seleksi HRD / Tidak Lolos + Catatan) |
 
 ---
@@ -62,15 +62,15 @@ Berdasarkan kerangka SMART (*Specific, Measurable, Achievable, Relevant, Time-bo
 ## 4. Ruang Lingkup Proyek (*Project Scope*)
 
 ### 4.1 Dalam Lingkup (*In-Scope*)
-1. Pengelolaan repositori bank pelamar yang menyatukan satu atau beberapa berkas ekspor CSV Glints yang terpisah per posisi ke dalam satu master data terpusat.
-2. Penyaringan administratif otomatis berdasarkan parameter: Usia batas maksimum, Jenjang pendidikan minimal, Domisili penempatan, serta verifikasi Pengalaman Kerja dan Sertifikasi Profesi.
-3. Pelacakan komunikasi penjadwalan wawancara via WhatsApp (Status: Bersedia, Batal/Menolak, Tidak Merespons).
+1. Pengelolaan repositori bank pelamar yang menyatukan satu atau beberapa berkas ekspor CSV Glints yang terpisah per posisi ke dalam satu master data terpusat (status awal `Belum Disortir`).
+2. Penyaringan administratif oleh HRD berdasarkan parameter: posisi, pendidikan, pencarian nama/kampus/keahlian, serta sortir status ke tahap wawancara.
+3. Pelacakan komunikasi & penjadwalan wawancara serentak (maksimal 8 kandidat/hari, sesi 09.00–11.30 & 14.00–16.00 WIB) via WhatsApp (Status: `Belum Dihubungi`, `Bersedia`, `Menolak`, `Tidak Merespons`).
 4. Pengelolaan rekapitulasi seleksi bertahap:
    - **Rekapitulasi Tahap I**: Pelamar yang lolos sortir kualifikasi administrasi.
    - **Rekapitulasi Tahap II**: Kandidat yang telah mengikuti wawancara HRD dan memperoleh status *Lolos Seleksi HRD*.
-5. Pratinjau *Dossier Curriculum Vitae (CV)* lengkap dengan riwayat pengalaman dan rincian sertifikat kompetensi (termasuk tombol cetak dokumen A4 dan salin ringkasan profil).
-6. Ekspor berkas CV dan lembar rekapitulasi keputusan wawancara untuk diserahkan ke mitra pihak ketiga (*user*).
-7. Hak akses operasional berbasis peran: *HRD Recruiter Staff*, *HRD Manager / Administrator*, dan *Pimpinan Manajemen*.
+5. Pratinjau *Dossier Curriculum Vitae (CV)* lengkap dengan riwayat pengalaman kerja, durasi, tugas, sertifikasi terverifikasi, serta tombol salin ringkasan profil.
+6. Ekspor lembar rekapitulasi Excel (`.xlsx`) dua tahap serta ekspor per mitra/posisi khusus kandidat *Lolos Seleksi HRD* untuk diserahkan ke mitra pihak ketiga (*user*).
+7. Hak akses operasional berbasis peran: **Staf HRD** (pengelolaan seleksi & lowongan mitra) dan **Pimpinan** (pemantauan dashboard, rekapitulasi baca-saja, dan manajemen pengguna).
 
 ### 4.2 Di Luar Lingkup (*Out-of-Scope*)
 1. Pendaftaran mandiri publik oleh pelamar (tetap menggunakan formulir lowongan resmi di Glints).

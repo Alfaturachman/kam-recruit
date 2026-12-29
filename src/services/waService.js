@@ -1,8 +1,3 @@
-/**
- * Normalizes phone number to standard international format 628xxx
- * @param {string} phone
- * @returns {string}
- */
 function normalizePhone(phone) {
   if (!phone) return '';
   let clean = phone.replace(/[^0-9]/g, '');
@@ -12,12 +7,7 @@ function normalizePhone(phone) {
   return clean;
 }
 
-/**
- * Generates WhatsApp Web link with formal non-emoji text (ADR-004)
- * @param {Object} candidate
- * @param {string} schedule
- * @returns {string}
- */
+// Formal non-emoji WhatsApp Web template (ADR-004)
 function generateWaUrl(candidate, schedule) {
   const cleanPhone = normalizePhone(candidate.phone);
   const fullName = candidate.fullName || candidate.full_name || 'Pelamar';

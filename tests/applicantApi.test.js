@@ -121,4 +121,28 @@ describe('Applicant API Endpoints (Consolidating 8 Separate Glints CSVs)', () =>
     expect(checkCancel.body.data.status_sortir).toEqual('Belum Disortir');
     expect(checkCancel.body.data.status_interview).toEqual('Belum Dihubungi');
   });
+
+  it('harus menolak unggahan berkas CSV dengan header tidak sesuai format Glints dengan HTTP 400 (BB-09)', async () => {
+    const res = await request(app)
+      .post('/api/v1/applicants/import')
+      .set('Authorization', `Bearer ${token}`)
+      .attach('files', Buffer.from('Kolom_A,Kolom_B\nNilai1,Nilai2\n', 'utf-8'), 'berkas_salah.csv');
+    expect(res.statusCode).toEqual(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.message).toMatch(/kolom wajib Glints/i);
+  });
+
+  it('harus menolak unggahan berkas CSV dengan nama kosong atau nomor telepon kurang digit dengan HTTP 400', async () => {
+    const invalidCsv = [
+      'Job Title,Application Date,First Name,Last Name,Email,Phone',
+      'Administrasi Support,2026-11-18,,,pelamar.salah@gmail.com,08123'
+    ].join('\n');
+    const res = await request(app)
+      .post('/api/v1/applicants/import')
+      .set('Authorization', `Bearer ${token}`)
+      .attach('files', Buffer.from(invalidCsv, 'utf-8'), 'data_invalid.csv');
+    expect(res.statusCode).toEqual(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.message).toMatch(/nama pelamar wajib diisi.*nomor telepon/i);
+  });
 });

@@ -7,7 +7,7 @@
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
       <div>
         <h2 class="text-base font-bold text-slate-900">Operasional Rekrutmen</h2>
-        <p class="text-xs text-slate-500">Kelola seleksi berkas, jadwal wawancara, dan penyerahan kandidat ke mitra.</p>
+        <p class="text-xs text-slate-500">Kelola seleksi berkas, jadwal wawancara, dan rekapitulasi kandidat mitra.</p>
       </div>
       <div id="dashboard-hrd-actions" data-role-hrd="true" class="flex items-center space-x-2">
         <button onclick="openImportModal()"
@@ -19,13 +19,14 @@
           </svg>
           <span>Impor Glints</span>
         </button>
-        <button onclick="switchTab('penyerahan')"
-          class="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl text-xs transition shadow-xs flex items-center space-x-1.5 cursor-pointer active:scale-[0.98]">
+        <button onclick="exportRekapExcel()"
+          class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl text-xs transition shadow-xs flex items-center space-x-1.5 cursor-pointer active:scale-[0.98]">
           <svg class="w-3.5 h-3.5 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path d="m22 2-7 20-4-9-9-4Z" />
-            <path d="M22 2 11 13" />
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
-          <span>Serah Mitra</span>
+          <span>Ekspor Rekap (.xlsx)</span>
         </button>
       </div>
     </div>
@@ -94,13 +95,12 @@
       </div>
     </div>
 
-    <!-- KPI 4: Siap Kirim ke Mitra (Tahap II) -->
+    <!-- KPI 4: Lolos Seleksi HRD (Tahap II) -->
     <div
       class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-md transition">
       <div class="flex justify-between items-start">
         <div class="space-y-1">
-          <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Lolos HRD & Siap
-            Serah</span>
+          <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Lolos Seleksi HRD</span>
           <div id="kpi-partner-val" class="text-3xl font-extrabold text-red-600 tracking-tight">-- <span
               class="text-xs font-medium text-slate-400">Kandidat</span></div>
         </div>

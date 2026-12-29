@@ -43,49 +43,38 @@ Sistem memenuhi kewajiban hukum sebagai **Pengendali Data Pribadi (*Data Control
 ```mermaid
 graph LR
     subgraph Roles
-        R1[Recruiter Staff]
-        R2[HRD Manager / Admin]
-        R3[Pimpinan PT KAM]
+        R1[Staf HRD]
+        R2[Pimpinan PT KAM]
     end
 
     subgraph Hak Akses Modul
-        P1[Lihat Bank Pelamar]
-        P2[Filter & Seleksi Tahap I]
-        P3[Broadcast WA & Tracking]
-        P4[Input Nilai Wawancara HRD]
-        P5[Setujui Penyerahan Mitra]
-        P6[Ekspor Bundel ZIP]
-        P7[Kelola Akun Pengguna]
+        P1[Kelola Data Pelamar & Impor CSV]
+        P2[Jadwal Wawancara & Follow-up WA]
+        P3[Input Keputusan Wawancara HRD]
+        P4[Master Mitra CRUD & Ekspor Excel]
+        P5[Monitoring Dashboard & Rekapitulasi]
+        P6[Manajemen Pengguna / RBAC]
     end
 
     R1 --> P1
     R1 --> P2
     R1 --> P3
     R1 --> P4
+    R1 --> P5
 
-    R2 --> P1
-    R2 --> P2
-    R2 --> P3
-    R2 --> P4
     R2 --> P5
     R2 --> P6
-    R2 --> P7
-
-    R3 --> P1
-    R3 --> P5
 ```
 
-| Modul / Kemampuan Fungsional | Recruiter Staff | HRD Manager / Admin | Pimpinan PT KAM |
-| :--- | :---: | :---: | :---: |
-| **Melihat Data Pelamar Glints** | Ya (Read) | Ya (Full Access) | Ya (Read-Only) |
-| **Filter & Approve Lolos Sortir (Tahap I)** | Ya | Ya | Tidak |
-| **Kirim Tautan Pesan WhatsApp** | Ya | Ya | Tidak |
-| **Input Rubrik Nilai Wawancara HRD** | Ya | Ya | Tidak |
-| **Melihat Rekapitulasi Tahap I & II** | Ya | Ya | Ya (Read-Only) |
-| **Setujui Penyerahan Berkas ke Mitra** | Tidak | **Ya (Approval Authority)** | Ya |
-| **Unduh Bundel CV (ZIP) Mitra** | Ya | Ya | Ya |
-| **Manajemen Pengguna & Konfigurasi Sistem** | Tidak | **Ya (Superadmin)** | Tidak |
-| **Akses Riwayat Audit Log Perubahan** | Tidak | **Ya (Audit Access)** | Ya |
+| Modul / Kemampuan Fungsional | Staf HRD (`hrd_kam`) | Pimpinan (`pimpinan_kam`) |
+| :--- | :---: | :---: |
+| **Dashboard Analitik & Statistik Bulanan** | Ya | Ya (Read-Only) |
+| **Impor CSV, Filter & Sortir Pelamar (Tahap I)** | Ya | Tidak |
+| **Jadwal Serentak & Pesan WhatsApp** | Ya | Tidak |
+| **Input Keputusan Wawancara HRD (Tahap II)** | Ya | Tidak |
+| **Melihat Rekapitulasi Tahap I & II** | Ya | Ya (Read-Only) |
+| **Master Mitra CRUD & Ekspor Excel (`.xlsx`)** | Ya | Ya (Ekspor Rekap Umum) |
+| **Manajemen Akun Pengguna (`/api/v1/users`)** | Tidak | **Ya (Khusus Pimpinan)** |
 
 ---
 
@@ -93,13 +82,12 @@ graph LR
 
 ### 4.1 A01: Broken Access Control (Kegagalan Kontrol Akses)
 * **Risiko**: Recruiter mengubah keputusan wawancara milik lowongan lain yang bukan wewenangnya.
-* **Mitigasi**: Implementasi *Middleware Authorization Policy* pada setiap rute API. Setiap aksi mutasi memverifikasi kepemilikan data kandidat dan level peran:
+* **Mitigasi**: Implementasi *Middleware Authorization Policy* (`requireAuth` dan `requireRole` di `src/middlewares/auth.js`) pada setiap kelompok rute API untuk memisahkan kewenangan `Staf HRD` dan `Pimpinan`:
   ```javascript
-  // Middleware Verifikasi Role
-  function authorizeRole(allowedRoles) {
+  function requireRole(...allowedRoles) {
     return (req, res, next) => {
-      if (!allowedRoles.includes(req.user.role)) {
-        return res.status(403).json({ success: false, message: "Akses Ditolak: Wewenang tidak mencukupi" });
+      if (!req.user || !allowedRoles.includes(req.user.role)) {
+        return res.status(403).json({ success: false, message: 'Akses ditolak: Anda tidak memiliki hak akses untuk operasi ini.' });
       }
       next();
     };
@@ -111,7 +99,7 @@ graph LR
 * **Mitigasi**:
   - Seluruh komunikasi dienkripsi mutlak dengan **TLS 1.3** dengan sertifikat SSL resmi.
   - Header HTTP **HSTS** (*HTTP Strict Transport Security*) dipasang: `Strict-Transport-Security: max-age=31536000; includeSubDomains`.
-  - Penyimpanan kata sandi menggunakan fungsi hash **bcrypt** dengan biaya (*salt rounds*) 12.
+  - Penyimpanan kata sandi menggunakan `crypto.scryptSync` (`scrypt:<salt>:<hash>`) dengan salt acak 16 byte dan perbandingan `crypto.timingSafeEqual` di `src/services/authService.js`, serta token sesi JWT (`HS256`, masa berlaku 8 jam).
 
 ### 4.3 A03: Injection (Serangan Injeksi SQL & XSS)
 * **Risiko**: Pelamar menyisipkan skrip berbahaya pada nama atau input pencarian (SQLi/XSS).
@@ -147,7 +135,7 @@ Setiap kali status pelamar berubah (contoh: dari *Belum Disortir* menjadi *Lolos
 {
   "timestamp": "2026-10-30T10:45:12.891Z",
   "actor_id": 1,
-  "actor_name": "Iing Ariesta Sari",
+  "actor_name": "Retno Dwi Kurniati",
   "actor_role": "recruiter",
   "action": "INTERVIEW_SCORE_INPUT",
   "candidate_id": 1,

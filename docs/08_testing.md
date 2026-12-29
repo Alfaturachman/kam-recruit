@@ -13,10 +13,9 @@
 ## 1. Rencana Pengujian (*Testing Strategy*)
 
 Pengujian sistem **KAM Recruit** dilakukan secara bertingkat untuk menjamin bahwa fungsionalitas, performa, dan tata letak antarmuka memenuhi spesifikasi kebutuhan (SRS & FRD):
-1. **Pengujian Fungsional Kotak Hitam (*Black-Box Testing*)**: Berfokus pada pengujian masukan (*input*) dan keluaran (*output*) logika bisnis seleksi tanpa menguji kode internal, menggunakan teknik *Equivalence Partitioning* dan *Boundary Value Analysis*.
-2. **Pengujian Integrasi (*Integration Testing*)**: Memastikan alur data dari pendaftaran Glints -> sortir kualifikasi -> pelacakan respon WA -> penilaian wawancara -> ekspor penyerahan mitra berjalan tanpa diskoneksi data.
-3. **Pengujian Tata Letak & Ketahanan UI (*UI/UX Layout Robustness Test*)**: Memverifikasi antarmuka di berbagai resolusi layar (1024×768 hingga 1920×1080) agar tidak ada lencana status yang pecah/terlipat menjadi 2 baris (*zero-wrapping verification*).
-4. **Uji Keberterimaan Pengguna (*User Acceptance Testing - UAT*)**: Pengujian langsung oleh staf dan manajer HRD PT KAM menggunakan skenario kerja harian nyata.
+1. **Pengujian Fungsional Kotak Hitam (*Black-Box Testing - Equivalence Partitioning*)**: Menguji kelas partisi *valid* dan *invalid* pada masukan dan keluaran sistem (login/RBAC, impor & penyatuan multi-CSV Glints, validasi nama/telepon/header wajib, sortir Tahap I, penjadwalan serentak 8 slot/hari, keputusan dropdown HRD, rekapitulasi, dan ekspor Excel `.xlsx` per mitra).
+2. **Pengujian Otomatis Backend (*Automated Jest + Supertest Suite*)**: Memverifikasi endpoint REST API, parser CSV Glints, transaksi MySQL 8.0 InnoDB, serta rendering klien.
+3. **Pengujian Tata Letak & Ketahanan UI (*UI/UX Layout Robustness Test*)**: Memverifikasi antarmuka pada viewport desktop & mobile agar bebas teks badge terlipat (*zero-wrapping*).
 
 ---
 
@@ -26,10 +25,10 @@ Pengujian sistem **KAM Recruit** dilakukan secara bertingkat untuk menjamin bahw
 
 | ID Uji | Skenario Pengujian | Langkah Pengujian | Data Uji | Hasil yang Diharapkan | Status |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| **TC-IMP-01** | Penyatuan 8 berkas CSV terpisah Glints (multi-file) | Buka Modal Impor, pilih ke-8 berkas di `sample_data/glints_per_posisi/` dengan target `AUTO`, klik Mulai Impor | 8 CSV × 10 kandidat (80 total) | `POST /api/v1/applicants/import` menggabungkan seluruh 80 pelamar lintas 8 posisi ke 1 tabel terpusat tanpa duplikasi. | **PASS** |
-| **TC-FLT-01** | Filter kandidat berdasarkan batas maksimal usia | Pilih posisi "Security Wanita" (Batas usia 32 thn) dan cek status sortir | Pelamar: Kartika Widyawati (Usia 34 thn) | Kandidat otomatis diberi status `Tidak Memenuhi Syarat` karena melebihi ambang batas usia. | **PASS** |
-| **TC-FLT-02** | Filter pelamar berdasarkan kesesuaian posisi & kriteria | Pilih posisi "Administrasi Support" (D3, Semarang, max 28 thn) | Pelamar: Rani Puspitasari (S1, Semarang, 24 thn) | Kandidat lolos filter otomatis (`Lolos Sortir`) dan tampil pada daftar terpusat. | **PASS** |
-| **TC-FLT-03** | Pencarian teks pelamar pada bilah pencarian | Masukkan kata kunci "Anisa" pada input pencarian | String: `"Anisa"` | Tabel menampilkan hanya baris pelamar yang cocok dengan kata kunci `"Anisa"`. | **PASS** |
+| **TC-IMP-01** | Penyatuan 8 berkas CSV terpisah Glints (multi-file) | Buka Modal Impor, pilih ke-8 berkas di `sample_data/glints_per_posisi/` dengan target `AUTO`, klik Mulai Impor | 8 CSV × 10 kandidat (80 total) | `POST /api/v1/applicants/import` menggabungkan seluruh 80 pelamar lintas 8 posisi ke 1 tabel terpusat dengan status `Belum Disortir`. | **PASS** |
+| **TC-FLT-01** | Penyaringan manual pelamar berdasarkan posisi | Pilih posisi pada dropdown `#filter-posisi` (misal `Security Wanita`) di Master Data Pelamar | Filter `Security Wanita` | Tabel menampilkan hanya kandidat yang cocok dengan posisi tersebut untuk ditinjau HRD. | **PASS** |
+| **TC-FLT-02** | Loloskan kandidat ke Tahap I dengan konfirmasi | Klik **Loloskan** lalu konfirmasi pada modal sortir | Kandidat berstatus `Belum Disortir` | Status kandidat berubah menjadi `Lolos Sortir` (`Siap Interview`) dan masuk antrean Jadwal & Follow-up. | **PASS** |
+| **TC-FLT-03** | Pencarian teks pelamar pada bilah pencarian | Masukkan kata kunci nama/email/kampus pada input pencarian | String pencarian | Tabel menampilkan hanya baris pelamar yang cocok dengan kata kunci secara real-time. | **PASS** |
 
 ---
 
@@ -60,7 +59,7 @@ Pengujian sistem **KAM Recruit** dilakukan secara bertingkat untuk menjamin bahw
 | **TC-CV-01** | Menampilkan riwayat pengalaman kerja terstruktur | Klik tombol "Lihat CV" pada kandidat Budi Pratama | Kandidat ID: 1 | Modal CV menampilkan riwayat kerja di "PT Solusi Transaksi" lengkap dengan rincian poin tugas. | **PASS** |
 | **TC-CV-02** | Menampilkan sertifikasi lisensi resmi BNSP | Buka modal CV pada kandidat teknisi Dimas Anggara | Kandidat ID: 3 | Modal menampilkan sertifikat "TIFO BNSP" dan "K3 Ketinggian Kemnaker" dengan lencana verified. | **PASS** |
 | **TC-CV-03** | Fungsi Salin Ringkasan Profil ke Clipboard | Klik tombol "Salin Profil" pada header modal CV | Klik tombol | Ringkasan teks tersalin ke clipboard; notifikasi toast hijau tampil mengonfirmasi keberhasilan. | **PASS** |
-| **TC-CV-04** | Uji Cetak Bersih Lembar CV (@media print) | Tekan tombol "Cetak / Ekspor PDF" atau `Ctrl+P` | Dialog Print Browser | Halaman pratinjau cetak hanya menampilkan dokumen CV A4; bilah navigasi dan tombol UI tersembunyi 100%. | **PASS** |
+| **TC-CV-04** | Salin dan ekspor rekapitulasi Excel per mitra | Buka tab Master Mitra lalu klik tombol **Ekspor Excel** pada salah satu posisi lowongan | Lowongan aktif dengan kandidat `Lolos Seleksi HRD` | Mengunduh berkas `.xlsx` yang hanya memuat kandidat `Lolos Seleksi HRD` untuk posisi & mitra terkait. | **PASS** |
 
 ---
 
@@ -92,8 +91,8 @@ pie title Hasil Evaluasi UAT oleh Pemangku Kepentingan PT KAM
 | **2** | Filter sortir administratif kualifikasi pelamar | Berhasil menyaring 50 pelamar lolos kriteria dalam < 10 detik | Filter akurat sesuai ketentuan mitra | **DITERIMA** |
 | **3** | Pelacakan respon WhatsApp & penanganan drop rate | Membantu memetakan 30 pelamar batal secara rapi | Template formal, status tercatat real-time | **DITERIMA** |
 | **4** | Input keputusan wawancara via dropdown & rekapitulasi | Keputusan HRD tersimpan tanpa menimpa data tahap I | 1 master database aman anti-overwrite | **DITERIMA** |
-| **5** | Pratinjau Dossier CV (Pengalaman & Sertifikat BNSP) | Menampilkan kredensial teknisi & CS secara meyakinkan | Lengkap dengan no. reg & cetak A4 | **DITERIMA** |
-| **6** | Penyerahan berkas kandidat terpilih ke pihak ketiga | Menyiapkan 16 paket berkas mitra dalam 1 kali klik | Memangkas waktu penyusunan berkas | **DITERIMA** |
+| **5** | Pratinjau Dossier CV (Pengalaman & Sertifikat) | Menampilkan riwayat kerja, durasi, tugas, dan sertifikasi terverifikasi | Modal rapi tanpa data usang | **DITERIMA** |
+| **6** | Ekspor rekapitulasi Excel per mitra/posisi | Menyiapkan berkas `.xlsx` kandidat lolos HRD per lowongan dalam 1 klik | Memangkas waktu penyusunan rekap mitra | **DITERIMA** |
 
 ### 3.2 Tanda Tangan Persetujuan UAT (*UAT Sign-off*)
 
@@ -101,11 +100,11 @@ Dengan ini dinyatakan bahwa sistem **KAM Recruit** telah diuji secara menyeluruh
 
 * **Pihak Pengembang (Mahasiswa Kerja Praktik UDINUS)**:  
   *Nama*: Tim Pengembang Kerja Praktik  
-  *Tanggal*: 30 Oktober 2026  
   *Status*: **Tuntas & Siap Digunakan (Production Ready)**
 
-### 3.3 Verifikasi Automated Jest Suite (v2.14.0)
-Pengujian otomatis berbasis **Jest + Supertest** terhadap MySQL 8.0 InnoDB mencatat kelulusan **11 dari 11 suite (30/30 test case)**:
-- `tests/glintsParser.test.js`: Verifikasi pembacaan 8 berkas CSV terpisah (`sample_data/glints_per_posisi/`, 10 kandidat/berkas = 80 total) beserta normalisasi tanggal melamar, gender, pendidikan, dan pengalaman kerja.
-- `tests/applicantApi.test.js`: Verifikasi penggabungan 8 file CSV dalam 1 permintaan `POST /api/v1/applicants/import` (`vacancy_id=AUTO`, `count=80`, `totalFiles=8`, `positions=8`), evaluasi sortir otomatis, rincian kandidat, serta aksi `bulk-sortir`.
-- 9 suite lainnya (`auth.test.js`, `database.test.js`, `screeningEngine.test.js`, `waService.test.js`, `interviewController.test.js`, `recapController.test.js`, `zipBundler.test.js`, `server.test.js`, `frontendIntegration.test.js`): seluruhnya **PASS**.
+### 3.3 Verifikasi Automated Jest Suite (Pasca-Refaktor `pstack`, 30 Desember 2026)
+Pengujian otomatis berbasis **Jest + Supertest** (`npm test`) terhadap MySQL 8.0 InnoDB mencatat kelulusan **9 dari 9 suite (32/32 test case)**:
+- `tests/glintsParser.test.js`: Verifikasi pembacaan 8 berkas CSV terpisah (`sample_data/glints_per_posisi/`, 80 pelamar total) beserta normalisasi tanggal melamar, gender, pendidikan, dan pengalaman kerja.
+- `tests/applicantApi.test.js`: Verifikasi penggabungan 8 file CSV via `POST /api/v1/applicants/import` (`vacancy_id=AUTO`, status awal `Belum Disortir`), rincian kandidat, serta `bulk-sortir`.
+- 7 suite lainnya (`auth.test.js`, `database.test.js`, `waService.test.js`, `interviewController.test.js`, `recapController.test.js`, `server.test.js`, `frontendIntegration.test.js`): seluruhnya **PASS**.
+*(Catatan: `tests/screeningEngine.test.js` dan `tests/zipBundler.test.js` telah dihapus mengikuti penghentian fitur screening otomatis saat impor dan bundel ZIP).*

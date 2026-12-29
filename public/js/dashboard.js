@@ -1,8 +1,3 @@
-/**
- * KAM RECRUIT - Dashboard & Analytics Module
- * 100% Dynamic MySQL Real-time Analytics (Zero hardcoding, Zero fake data)
- */
-
 async function fetchDashboardMetrics() {
   try {
     const res = await fetch('/api/v1/dashboard/metrics');
@@ -10,7 +5,6 @@ async function fetchDashboardMetrics() {
     if (json.success) {
       const d = json.data;
 
-      // Update 4 Top Metrics KPI Cards
       const totalEl = document.getElementById('kpi-total-val');
       if (totalEl) totalEl.innerHTML = `${d.totalApplicants} <span class="text-xs font-medium text-slate-400">Kandidat</span>`;
 
@@ -89,7 +83,6 @@ function renderVacanciesTable(items) {
     return;
   }
 
-  // Calculate pagination slice
   const totalPages = Math.max(1, Math.ceil(list.length / dashboardVacanciesPageSize));
   if (dashboardVacanciesPage > totalPages) dashboardVacanciesPage = totalPages;
   const startIndex = (dashboardVacanciesPage - 1) * dashboardVacanciesPageSize;
@@ -122,7 +115,6 @@ function renderVacanciesTable(items) {
     tbody.appendChild(tr);
   });
 
-  // Render Pagination Bar
   if (typeof renderPaginationBar === 'function') {
     renderPaginationBar({
       containerId: 'dashboard-vacancies-pagination',
@@ -166,9 +158,6 @@ function renderSidebarVacancies(items) {
   });
 }
 
-// ==============================================================
-// RECRUITMENT MONTHLY RECAPITULATION CHART (100% DYNAMIC MYSQL)
-// ==============================================================
 let currentChartYear = 2026;
 let monthlyStatsCache = {};
 
@@ -181,13 +170,11 @@ async function loadMonthlyRecruitmentChart(year = currentChartYear) {
 
     monthlyStatsCache[year] = json;
 
-    // Populate year selector options dynamically from database
     const yrSelect = document.getElementById('monthly-chart-year');
     if (yrSelect && json.availableYears) {
       yrSelect.innerHTML = json.availableYears.map(y => `<option value="${y}" ${y == year ? 'selected' : ''}>${y}</option>`).join('');
     }
 
-    // Update Summary KPI Strip
     const sumMasuk = document.getElementById('sum-masuk-val');
     if (sumMasuk) sumMasuk.textContent = json.summary.totalMasuk;
     const sumDiterima = document.getElementById('sum-diterima-val');
@@ -195,13 +182,9 @@ async function loadMonthlyRecruitmentChart(year = currentChartYear) {
     const sumRate = document.getElementById('sum-rate-val');
     if (sumRate) sumRate.textContent = json.summary.rataRataPenerimaan;
 
-    // Render 12 months dynamic bars
     renderMonthlyBars(json.data, year);
-
-    // Render Table View
     renderMonthlyTable(json.data);
 
-    // Highlight active month (current month or peak)
     const currentMonthNum = new Date().getMonth() + 1;
     const activeMonth = json.data.find(m => m.month === currentMonthNum) || json.data.find(m => m.masuk > 0) || json.data[0];
     if (activeMonth) {
